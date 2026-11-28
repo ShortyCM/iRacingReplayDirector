@@ -1,4 +1,4 @@
-﻿// This file is part of iRacingReplayDirector.
+// This file is part of iRacingReplayDirector.
 //
 
 // Copyright 2014 Dean Netherton and 
@@ -60,6 +60,7 @@ namespace iRacingReplayDirector
             this.verifyVideoCaptureButton = new System.Windows.Forms.Button();
             this.configureTrackCamerasLabel = new System.Windows.Forms.Label();
             this.cb_ShortTestOnly = new System.Windows.Forms.CheckBox();
+            this.cb_ScanOvertakes = new System.Windows.Forms.CheckBox();
             this.WaitingForIRacingLabel = new System.Windows.Forms.Label();
             this.ProcessErrorMessageLabel = new System.Windows.Forms.Label();
             this.CapturingRaceLabel = new System.Windows.Forms.Label();
@@ -141,6 +142,7 @@ namespace iRacingReplayDirector
             this.tabCapture.Controls.Add(this.verifyVideoCaptureButton);
             this.tabCapture.Controls.Add(this.configureTrackCamerasLabel);
             this.tabCapture.Controls.Add(this.cb_ShortTestOnly);
+            this.tabCapture.Controls.Add(this.cb_ScanOvertakes);
             this.tabCapture.Controls.Add(this.WaitingForIRacingLabel);
             this.tabCapture.Controls.Add(this.ProcessErrorMessageLabel);
             this.tabCapture.Controls.Add(this.CapturingRaceLabel);
@@ -242,6 +244,15 @@ namespace iRacingReplayDirector
             this.cb_ShortTestOnly.Text = "Short Test Only";
             this.cb_ShortTestOnly.UseVisualStyleBackColor = true;
             // 
+            // cb_ScanOvertakes
+            //
+            this.cb_ScanOvertakes.AutoSize = true;
+            this.cb_ScanOvertakes.Location = new System.Drawing.Point(174, 58);
+            this.cb_ScanOvertakes.Name = "cb_ScanOvertakes";
+            this.cb_ScanOvertakes.TabIndex = 20;
+            this.cb_ScanOvertakes.Text = "Scan Full Race for Overtakes";
+            this.cb_ScanOvertakes.UseVisualStyleBackColor = true;
+            //
             // WaitingForIRacingLabel
             // 
             this.WaitingForIRacingLabel.ForeColor = System.Drawing.Color.DarkRed;
@@ -549,6 +560,7 @@ namespace iRacingReplayDirector
         private System.Windows.Forms.TabControl tabControl1;
         private System.Windows.Forms.TabPage tabCapture;
         private System.Windows.Forms.CheckBox cb_ShortTestOnly;
+        private System.Windows.Forms.CheckBox cb_ScanOvertakes;
         private System.Windows.Forms.Label WaitingForIRacingLabel;
         private System.Windows.Forms.Label ProcessErrorMessageLabel;
         private System.Windows.Forms.Label CapturingRaceLabel;

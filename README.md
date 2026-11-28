@@ -85,6 +85,13 @@ Creating a video
 1. Open the replay in iRacing, hide iRacing's replay overlay with the space bar, and start your capture software.
 2. In Replay Director, use **Configure Track Cameras** to set the camera percentages for a track you haven't configured yet.
 3. Click **Begin Capture**. Replay Director locates the race start, scans incident markers, and records the race at normal playback speed. For a shorter test run, select **Short Test Only** before starting.
+
+Select **Scan Full Race for Overtakes** to scan the whole race at 16× after the
+incident scan. Replay Director uses the detected passes to select camera shots,
+giving the pass for the highest position priority when shots overlap. An
+incident and the five seconds after it take precedence. The replay script saves
+the detected passes for reference, and the highlights include the passes shown
+by the director.
 4. **Encode Video After Capture** is checked by default. To encode manually, select the capture's `.replayscript` file on the **Video Encoding** tab and click **Transcode Video**.
 5. Encoding produces full-race and highlight videos by default. Select **Highlight Video Only** to export just the highlights. Set the highlight target length in **Configure General Settings**.
 

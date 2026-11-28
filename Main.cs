@@ -184,6 +184,7 @@ namespace iRacingReplayDirector
             cb_CloseiRacingAfterRecording.Checked = Properties.Settings.Default.bCloseiRacingAfterRecording;
             cb_EncodeVideoAfterCapture.Checked = Properties.Settings.Default.bEncodeVideoAfterCapture;
             cb_ShortTestOnly.Checked = Properties.Settings.Default.bShortTestOnly;
+            cb_ScanOvertakes.Checked = Properties.Settings.Default.bScanOvertakes;
             cb_HighLightVideoOnly.Checked = Properties.Settings.Default.bHighLightVideoOnly;
 
 
@@ -244,6 +245,7 @@ namespace iRacingReplayDirector
             Properties.Settings.Default.bCloseiRacingAfterRecording = cb_CloseiRacingAfterRecording.Checked;
             Properties.Settings.Default.bEncodeVideoAfterCapture = cb_EncodeVideoAfterCapture.Checked;
             Properties.Settings.Default.bShortTestOnly = cb_ShortTestOnly.Checked;
+            Properties.Settings.Default.bScanOvertakes = cb_ScanOvertakes.Checked;
             Properties.Settings.Default.bHighLightVideoOnly = cb_HighLightVideoOnly.Checked;
             Properties.Settings.Default.Save();
 
@@ -506,7 +508,8 @@ namespace iRacingReplayDirector
             LogListener.ToFile(workingFolderTextBox.Text + "\\capture.log");
             //AwsLogListener.SetPhaseCapture();
 
-            iRacingProcess = new IRacingReplay(shortTestOnly: cb_ShortTestOnly.Checked, bCloseiRacingAfterRecording: cb_CloseiRacingAfterRecording.Checked)
+            iRacingProcess = new IRacingReplay(shortTestOnly: cb_ShortTestOnly.Checked,
+                bCloseiRacingAfterRecording: cb_CloseiRacingAfterRecording.Checked, scanOvertakes: cb_ScanOvertakes.Checked)
                 .WithWorkingFolder(workingFolderTextBox.Text)
                 .AnalyseRace(() => { AnalysingRaceLabel.Visible = false; CapturingRaceLabel.Visible = true; })
                 .CaptureOpeningScenes()

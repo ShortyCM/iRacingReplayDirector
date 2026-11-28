@@ -56,12 +56,15 @@ namespace iRacingReplayDirector.Phases
         internal void _CaptureRaceTest(Action<string> onComplete, IEnumerable<DataSample> samples)
         {
             var overlayData = new OverlayData();
+            if (overtakes != null)
+                overlayData.Overtakes.AddRange(overtakes);
             var removalEdits = new RemovalEdits(overlayData.RaceEvents);
             var commentaryMessages = new CommentaryMessages(overlayData);
             var recordPitStop = new RecordPitStop(commentaryMessages);
             var recordBroadcastData = new RecordBroadcastData(overlayData.Broadcast);
             var fastestLaps = new RecordFastestLaps(overlayData);
-            var replayControl = new ReplayControl(samples.First().SessionData, incidents, removalEdits, TrackCameras);
+            var replayControl = new ReplayControl(samples.First().SessionData, incidents, removalEdits, TrackCameras,
+                overtakes == null ? null : overlayData);
             var sessionDataCapture = new SessionDataCapture(overlayData);
             var captureLeaderBoardEveryHalfSecond = new SampleFilter(TimeSpan.FromSeconds(0.5),
                 new CaptureLeaderBoard(overlayData, commentaryMessages, removalEdits).Process);
@@ -108,7 +111,7 @@ namespace iRacingReplayDirector.Phases
 
                 TraceDebug.WriteLine("Recording at time: {0}", relativeTime);
 
-                replayControl.Process(data);
+                replayControl.Process(data, relativeTime);
                 sessionDataCapture.Process(data);
                 captureLeaderBoardEveryHalfSecond.Process(data, relativeTime);
                 captureCamDriverEveryQuaterSecond.Process(data, relativeTime);
@@ -121,6 +124,7 @@ namespace iRacingReplayDirector.Phases
 
             var files = videoCapture.Deactivate();
 
+            replayControl.FinishOvertakes();
             removalEdits.Stop();
 
             var overlayFile = SaveOverlayData(overlayData, files);

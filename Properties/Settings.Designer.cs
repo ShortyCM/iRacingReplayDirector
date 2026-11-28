@@ -74,6 +74,18 @@ namespace iRacingReplayDirector.Properties {
         [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
         [global::System.Configuration.DefaultSettingValueAttribute("False")]
+        public bool bScanOvertakes {
+            get {
+                return ((bool)(this["bScanOvertakes"]));
+            }
+            set {
+                this["bScanOvertakes"] = value;
+            }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("False")]
         public bool bHighLightVideoOnly {
             get {
                 return ((bool)(this["bHighLightVideoOnly"]));

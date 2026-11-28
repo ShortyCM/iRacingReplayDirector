@@ -46,6 +46,7 @@ namespace iRacingReplayDirector.Phases.Direction
         readonly TimeSpan battleCameraChangePeriod;
         readonly TimeSpan battleGap;
         readonly double battleFactor;
+        readonly bool detectOvertakes;
 
         bool isInBattle = false;
         TimeSpan battleEndTime;
@@ -57,7 +58,8 @@ namespace iRacingReplayDirector.Phases.Direction
         CarDetails car;
         private TrackCamera adjustedCamera;
 
-        public RuleBattle(CameraControl cameraControl, EditMarker editMarker, TimeSpan cameraStickyPeriod, TimeSpan battleStickyPeriod, TimeSpan battleGap, double battleFactor)
+        public RuleBattle(CameraControl cameraControl, EditMarker editMarker, TimeSpan cameraStickyPeriod,
+            TimeSpan battleStickyPeriod, TimeSpan battleGap, double battleFactor, bool detectOvertakes = true)
         {
             this.cameraControl = cameraControl;
             this.editMarker = editMarker;
@@ -65,6 +67,7 @@ namespace iRacingReplayDirector.Phases.Direction
             this.battleCameraChangePeriod = cameraStickyPeriod;
             this.battleGap = battleGap;
             this.battleFactor = battleFactor;
+            this.detectOvertakes = detectOvertakes;
         }
 
         public bool IsActive(DataSample data)
@@ -86,7 +89,8 @@ namespace iRacingReplayDirector.Phases.Direction
                     directionAction = () =>
                     {
                         UpdateBattleCamera(data);
-                        UpdateCameraIfOvertake(data);
+                        if (detectOvertakes)
+                            UpdateCameraIfOvertake(data);
                     };
                     return true;
 

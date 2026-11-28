@@ -38,11 +38,13 @@ namespace iRacingReplayDirector.Phases
         List<Action> actions = new List<Action>();
         bool shortTestOnly;
         bool bCloseiRacingAfterRecording;
+        readonly bool scanOvertakes;
 
-        public IRacingReplay(bool shortTestOnly = false, bool bCloseiRacingAfterRecording = false)
+        public IRacingReplay(bool shortTestOnly = false, bool bCloseiRacingAfterRecording = false, bool scanOvertakes = false)
         {
             this.shortTestOnly = shortTestOnly;
             this.bCloseiRacingAfterRecording = bCloseiRacingAfterRecording;
+            this.scanOvertakes = scanOvertakes;
         }
 
         private void Add(Action<Action> action, Action onComplete)

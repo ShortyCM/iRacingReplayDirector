@@ -25,6 +25,7 @@ using iRacingReplayDirector.Support;
 using iRacingSDK;
 using iRacingSDK.Support;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 
@@ -35,6 +36,8 @@ namespace iRacingReplayDirector.Phases
     {
         int raceStartFrameNumber;
         internal Incidents incidents;
+        private List<Overtake> overtakes;
+        private const int AnalysisReplaySpeed = 16;
 
         public void _AnalyseRace(Action onComplete)
         {
@@ -45,7 +48,7 @@ namespace iRacingReplayDirector.Phases
 
             var data = iRacing.GetDataFeed()
                 .WithCorrectedPercentages()
-                .AtSpeed(16)
+                .AtSpeed(AnalysisReplaySpeed)
                 .RaceOnly()
                 .First(d => d.Telemetry.SessionState == SessionState.Racing);
 
@@ -61,7 +64,37 @@ namespace iRacingReplayDirector.Phases
 
             iRacing.Replay.SetSpeed(0);
             AnalyseIncidents();
+            overtakes = scanOvertakes ? AnalyseOvertakes(data.Telemetry.SessionNum) : null;
             onComplete();
+        }
+
+        private List<Overtake> AnalyseOvertakes(int raceSession)
+        {
+            TraceInfo.WriteLine("Scanning the full race for overtakes at {0}x.", AnalysisReplaySpeed);
+            var scan = new OvertakeScan(incidents);
+            iRacing.Replay.MoveToFrame(raceStartFrameNumber);
+            iRacing.Replay.NoWait.SetSpeed(AnalysisReplaySpeed);
+            try
+            {
+                var samples = iRacing.GetDataFeed().TakeWhile(sample => sample.IsConnected)
+                    .TakeUntil(3.Seconds()).AfterReplayPaused()
+                    .SkipWhile(sample => sample.Telemetry.SessionNum != raceSession)
+                    .TakeWhile(sample => sample.Telemetry.SessionNum == raceSession && sample.Telemetry.SessionState != SessionState.CoolDown)
+                    .VerifyReplayFrames().WithCorrectedPercentages().WithFinishingStatus();
+                foreach (var sample in samples)
+                {
+                    token.ThrowIfCancellationRequested();
+                    scan.Process(sample);
+                }
+            }
+            finally
+            {
+                iRacing.Replay.NoWait.SetSpeed(0);
+                iRacing.Replay.MoveToFrame(raceStartFrameNumber);
+            }
+
+            TraceInfo.WriteLine("Overtake scan found {0} passes.", scan.Passes.Count);
+            return scan.Passes.OrderBy(pass => pass.ReplayFrame).ThenBy(pass => pass.Position).ToList();
         }
 
         void AnalyseIncidents()

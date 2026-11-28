@@ -55,14 +55,19 @@ namespace iRacingReplayDirector.Phases.Transcoding
                     TraceDebug.WriteLine("Applying edit between {0}:{1}:{2} and {3}:{4}:{5}",
                         previousEvent.Interest, previousEvent.Position, previousEvent.EndTime,
                         re.Interest, re.Position, re.StartTime);
-                    yield return new VideoEdit { StartTime = previousEvent.EndTime - 1, EndTime = re.StartTime + 1 };
+                    yield return new VideoEdit
+                    {
+                        StartTime = previousEvent.EndTime - (previousEvent.Interest == InterestState.Overtake ? 0 : 1),
+                        EndTime = re.StartTime + (re.Interest == InterestState.Overtake ? 0 : 1)
+                    };
                 }
                 else
                     TraceDebug.WriteLine("Not apply edit between {0}:{1}:{2} and {3}:{4}:{5}",
                         previousEvent.Interest, previousEvent.Position, previousEvent.EndTime,
                         re.Interest, re.Position, re.StartTime);
 
-                previousEvent = re;
+                if (re.EndTime > previousEvent.EndTime)
+                    previousEvent = re;
             }
         }
 
@@ -72,6 +77,8 @@ namespace iRacingReplayDirector.Phases.Transcoding
 
             double totalTime, incidentsRatio, restartsRatio, battlesRatio;
             var firstAndLastLapRaceEvents = GetAllFirstAndLastLapEvents(raceEvents, out totalTime);
+            var overtakeEvents = raceEvents.Where(re => re.Interest == InterestState.Overtake).ToList();
+            totalTime -= overtakeEvents.Sum(re => re.Duration);
 
             var incidentRaceEvents = GetAllRaceEvents(raceEvents, InterestState.Incident, 1.8, 0, out incidentsRatio);
             var restartRaceEvents = GetAllRaceEvents(raceEvents, InterestState.Restart, 1.0, 0, out restartsRatio);
@@ -89,7 +96,8 @@ namespace iRacingReplayDirector.Phases.Transcoding
             var restartsEdited = ExtractEditedEvents(totalTime, restartPercentage, restartRaceEvents, InterestState.Restart);
             var battlessEdited = ExtractEditedEvents(totalTime, battlePercentage, battleRaceEvents, InterestState.Battle);
 
-            var editedEvents = firstAndLastLapRaceEvents.Concat(incidentsEdited).Concat(restartsEdited).Concat(battlessEdited).OrderBy(re => re.StartTime);
+            var editedEvents = firstAndLastLapRaceEvents.Concat(incidentsEdited).Concat(restartsEdited)
+                .Concat(battlessEdited).Concat(overtakeEvents).OrderBy(re => re.StartTime);
 
             TraceInfo.WriteLine("Highlight Edits: Expected duration of highlight video: {0}", editedEvents.Sum(re => re.Duration).Seconds());
 

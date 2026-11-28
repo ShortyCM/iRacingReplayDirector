@@ -18,6 +18,7 @@
 //
 
 using iRacingDirector.Plugin;
+using iRacingReplayDirector.Phases.Analysis;
 using iRacingReplayDirector.Phases.Transcoding;
 using iRacingSDK;
 using iRacingSDK.Support;
@@ -162,6 +163,7 @@ namespace iRacingReplayDirector.Phases.Capturing
         public BroadcastData Broadcast = new BroadcastData();
         public SessionData SessionData;
         public List<RaceEvent> RaceEvents = new List<RaceEvent>();
+        public List<Overtake> Overtakes = new List<Overtake>();
         public double? TimeForOutroOverlay = null;
         public List<CapturedVideoFile> VideoFiles;
         public string CapturedVersion = null;

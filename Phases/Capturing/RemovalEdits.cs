@@ -23,7 +23,7 @@ using System.Collections.Generic;
 
 namespace iRacingReplayDirector.Phases.Capturing
 {
-    public enum InterestState { Unknown = -1, None = 0, FirstLap = 1, LastLap = 2, Incident = 3, Restart = 4, Battle = 5 /*, Overtake = 5, Pitstp = 6 */};
+    public enum InterestState { Unknown = -1, None = 0, FirstLap = 1, LastLap = 2, Incident = 3, Restart = 4, Battle = 5, Overtake = 6 };
 
     public class RemovalEdits
     {

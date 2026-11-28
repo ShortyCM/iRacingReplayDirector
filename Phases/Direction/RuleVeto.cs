@@ -19,36 +19,38 @@
 using iRacingSDK;
 using iRacingSDK.Support;
 using System.Diagnostics;
+using System.Linq;
 
 namespace iRacingReplayDirector.Phases.Direction
 {
     public static class RuleVetoExtensions
     {
-        public static IDirectionRule WithVeto(this IVetoRule mainRule, IDirectionRule vetoRule)
+        public static IDirectionRule WithVeto(this IVetoRule mainRule, params IDirectionRule[] vetoRules)
         {
-            return new RuleVeto(mainRule, vetoRule);
+            return new RuleVeto(mainRule, vetoRules);
         }
     }
 
     public class RuleVeto : IDirectionRule
     {
         readonly IVetoRule mainRule;
-        readonly IDirectionRule vetoRule;
+        readonly IDirectionRule[] vetoRules;
 
-        bool isVetoed = false;
+        IDirectionRule activeVeto;
         private bool wasVetored;
 
-        public RuleVeto(IVetoRule mainRule, IDirectionRule vetoRule)
+        public RuleVeto(IVetoRule mainRule, params IDirectionRule[] vetoRules)
         {
             this.mainRule = mainRule;
-            this.vetoRule = vetoRule;
+            this.vetoRules = vetoRules;
         }
 
         public bool IsActive(DataSample data)
         {
-            if (isVetoed = vetoRule.IsActive(data))
+            activeVeto = vetoRules.FirstOrDefault(veto => veto.IsActive(data));
+            if (activeVeto != null)
             {
-                Trace.WriteLineIf(!wasVetored, "{0}. Vetoing rule {1} with {2}".F(data.Telemetry.SessionTimeSpan, mainRule.Name, vetoRule.Name));
+                Trace.WriteLineIf(!wasVetored, "{0}. Vetoing rule {1} with {2}".F(data.Telemetry.SessionTimeSpan, mainRule.Name, activeVeto.Name));
                 wasVetored = true;
                 return true;
             }
@@ -58,14 +60,14 @@ namespace iRacingReplayDirector.Phases.Direction
 
         public string Name
         {
-            get { return isVetoed ? vetoRule.Name : mainRule.Name; }
+            get { return activeVeto == null ? mainRule.Name : activeVeto.Name; }
         }
 
         public void Direct(DataSample data)
         {
-            if (isVetoed)
+            if (activeVeto != null)
             {
-                vetoRule.Direct(data);
+                activeVeto.Direct(data);
                 return;
             }
 

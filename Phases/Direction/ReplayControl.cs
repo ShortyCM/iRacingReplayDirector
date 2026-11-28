@@ -20,6 +20,7 @@ using iRacingReplayDirector.Phases.Analysis;
 using iRacingReplayDirector.Phases.Capturing;
 using iRacingSDK;
 using iRacingSDK.Support;
+using System;
 using System.Diagnostics;
 using System.Linq;
 
@@ -29,9 +30,17 @@ namespace iRacingReplayDirector.Phases.Direction
     {
         readonly IDirectionRule[] directionRules;
         readonly IVetoRule ruleRandom;
+        readonly IDirectionRule randomDirection;
+        readonly RuleOvertake ruleOvertake;
         IDirectionRule currentRule;
 
         public ReplayControl(SessionData sessionData, Incidents incidents, RemovalEdits removalEdits, TrackCameras trackCameras)
+            : this(sessionData, incidents, removalEdits, trackCameras, null)
+        {
+        }
+
+        internal ReplayControl(SessionData sessionData, Incidents incidents, RemovalEdits removalEdits,
+            TrackCameras trackCameras, OverlayData overlayData)
         {
             var cameras = trackCameras.Where(tc => tc.TrackName == sessionData.WeekendInfo.TrackDisplayName).ToArray();
 
@@ -54,18 +63,29 @@ namespace iRacingReplayDirector.Phases.Direction
             var ruleLimitedIncident = new RuleIncident(cameraControl, removalEdits, incidents, Settings.Default.IgnoreIncidentsBelowPosition);
             var ruleFirstSectors = new RuleFirstLapPeriod(cameraControl, removalEdits);
             var rulePaceLaps = new RulePaceLaps(cameraControl, restartMarker, battleMarker);
-            var ruleBattle = new RuleBattle(cameraControl, battleMarker, Settings.Default.CameraStickyPeriod, Settings.Default.BattleStickyPeriod, Settings.Default.BattleGap, Settings.Default.BattleFactor2);
+            if (overlayData != null)
+                ruleOvertake = new RuleOvertake(cameraControl, overlayData.Overtakes, overlayData.RaceEvents);
+            var ruleBattle = new RuleBattle(cameraControl, battleMarker, Settings.Default.CameraStickyPeriod,
+                Settings.Default.BattleStickyPeriod, Settings.Default.BattleGap, Settings.Default.BattleFactor2,
+                detectOvertakes: ruleOvertake == null);
             ruleRandom = new RuleRandomDriver(cameraControl, sessionData, Settings.Default.CameraStickyPeriod);
 
-            var ruleForFirstSectors = Settings.Default.IgnoreIncidentsDuringRaceStart ? ruleFirstSectors : ruleFirstSectors.WithVeto(ruleUnlimitedIncident);
+            var firstLapVetoes = Settings.Default.IgnoreIncidentsDuringRaceStart
+                ? new IDirectionRule[0] : new IDirectionRule[] { ruleUnlimitedIncident };
+            if (ruleOvertake != null)
+                firstLapVetoes = firstLapVetoes.Concat(new[] { ruleOvertake }).ToArray();
+            var ruleForFirstSectors = firstLapVetoes.Length == 0 ? ruleFirstSectors : ruleFirstSectors.WithVeto(firstLapVetoes);
+            var incidentVeto = ruleLimitedIncident.WithVeto(ruleLastSectors);
+            var battleDirection = ruleOvertake == null ? ruleBattle.WithVeto(incidentVeto) : ruleBattle.WithVeto(incidentVeto, ruleOvertake);
+            randomDirection = ruleOvertake == null ? ruleRandom.WithVeto(ruleLastSectors) : ruleRandom.WithVeto(ruleLastSectors, ruleOvertake);
 
             directionRules = new IDirectionRule[] {
                 ruleLastSectors,
                 ruleForFirstSectors,
                 rulePaceLaps.WithVeto(ruleUnlimitedIncident.WithVeto(ruleLastSectors)),
-                ruleBattle.WithVeto(ruleLimitedIncident.WithVeto(ruleLastSectors)),
+                battleDirection,
                 ruleUnlimitedIncident.WithVeto(ruleLastSectors),
-                ruleRandom.WithVeto(ruleLastSectors)
+                randomDirection
             };
 
             currentRule = directionRules[0];
@@ -73,6 +93,8 @@ namespace iRacingReplayDirector.Phases.Direction
 
         public void Process(DataSample data)
         {
+            if (ruleOvertake != null)
+                ruleOvertake.BeginFrame();
             if (ActiveRule(currentRule, data))
                 return;
 
@@ -80,8 +102,21 @@ namespace iRacingReplayDirector.Phases.Direction
                 if (ActiveRule(rule, data))
                     return;
 
-            currentRule = ruleRandom;
-            currentRule.Direct(data);
+            currentRule = ruleOvertake == null ? ruleRandom : randomDirection;
+            ruleRandom.Direct(data);
+        }
+
+        internal void Process(DataSample data, TimeSpan captureTime)
+        {
+            Process(data);
+            if (ruleOvertake != null)
+                ruleOvertake.RecordFrame(data, captureTime);
+        }
+
+        internal void FinishOvertakes()
+        {
+            if (ruleOvertake != null)
+                ruleOvertake.Finish();
         }
 
         bool ActiveRule(IDirectionRule rule, DataSample data)
