@@ -5,6 +5,8 @@ namespace iRacingDirector.Plugin.StandardOverlays
 {
     public partial class MyPlugin
     {
+        public const int FastestLapCardSeconds = 10;
+
         public FastLap FastLap;
 
         void DrawFastestLap()
