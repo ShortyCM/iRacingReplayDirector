@@ -32,6 +32,7 @@ namespace iRacingReplayDirector
         dynamic plugin;
         Type pluginType;
         readonly Action<long, long> timedRaceOverlay;
+        readonly int fastestLapCardSeconds = 15;
         OverlayData data;
         long timestamp;
         readonly Func<Type, object> CreateInstance = t => Activator.CreateInstance(t);
@@ -80,6 +81,10 @@ namespace iRacingReplayDirector
                 var timedOverlay = pluginType.GetMethod("RaceOverlay", new[] { typeof(long), typeof(long) });
                 if (timedOverlay != null && !timedOverlay.IsStatic && timedOverlay.ReturnType == typeof(void))
                     timedRaceOverlay = (Action<long, long>)timedOverlay.CreateDelegate(typeof(Action<long, long>), (object)plugin);
+
+                var fastestLapDuration = pluginType.GetField("FastestLapCardSeconds", BindingFlags.Public | BindingFlags.Static);
+                if (fastestLapDuration != null && fastestLapDuration.IsLiteral && fastestLapDuration.FieldType == typeof(int))
+                    fastestLapCardSeconds = (int)fastestLapDuration.GetRawConstantValue();
 
                 var x = assembly.GetTypes();
 
@@ -317,7 +322,7 @@ namespace iRacingReplayDirector
             var timeInSeconds = TimeSpan.FromTicks(timestamp).TotalSeconds;
             var cd = data.FastestLaps.LastOrDefault(t => t.StartTime <= timeInSeconds);
 
-            CreateAndAssignInstance("FastLap", cd == null || cd.StartTime + 15 <= timeInSeconds, instance =>
+            CreateAndAssignInstance("FastLap", cd == null || cd.StartTime + fastestLapCardSeconds <= timeInSeconds, instance =>
             {
                 SetField(instance, "Time", cd.Time);
 

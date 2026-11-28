@@ -39,7 +39,7 @@ F1-style overlay
 Select **F1-style** under **Configure General Settings → Overlay**. The overlay
 uses a left leaderboard with up to 20 drivers and a two- or three-driver gap
 bar at the bottom based on the camera car. The Fastest Lap card shows a class's
-record holder and time for 15 seconds. Other classes' records wait in order,
+record holder and time for 10 seconds. Other classes' records wait in order,
 with the latest record shown for each waiting class. The overlay also shows
 pit entry and exit, and TeamRadio when the replay supplies a transmitting
 driver. Qualifying and final results have their own cards.

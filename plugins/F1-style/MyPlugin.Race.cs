@@ -9,11 +9,12 @@ namespace iRacingDirector.Plugin.F1Style
 {
     public partial class MyPlugin
     {
+        public const int FastestLapCardSeconds = 10;
+
         private const int GapBarTop = 658;
         private const int GapBarHeight = 27;
         private const int LeaderboardRows = 20;
         private const long LeaderboardPageDuration = 10 * TimeSpan.TicksPerSecond;
-        private const int FastestLapCardSeconds = 15;
 
         private sealed class Standing
         {
