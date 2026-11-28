@@ -13,6 +13,7 @@ namespace iRacingDirector.Plugin.F1Style
         private const int GapBarHeight = 27;
         private const int LeaderboardRows = 20;
         private const long LeaderboardPageDuration = 10 * TimeSpan.TicksPerSecond;
+        private const int FastestLapCardSeconds = 15;
 
         private sealed class Standing
         {
@@ -21,6 +22,9 @@ namespace iRacingDirector.Plugin.F1Style
         }
 
         private readonly Dictionary<long, LapTimeUpdate> classRecords = new Dictionary<long, LapTimeUpdate>();
+        private readonly Queue<long> pendingFastestLapClasses = new Queue<long>();
+        private long? fastestLapCardClass;
+        private double fastestLapCardUntil;
         private int nextLapUpdate;
         private double classRecordsThrough;
 
@@ -48,7 +52,7 @@ namespace iRacingDirector.Plugin.F1Style
                 DrawGaps(standings, seconds);
                 DrawRadio(seconds);
                 DrawPitTransitions(seconds);
-                DrawFastestLap(seconds);
+                DrawFastestLap();
                 DrawSeriesLogo();
             });
         }
@@ -339,6 +343,9 @@ namespace iRacingDirector.Plugin.F1Style
         private void ResetClassRecords()
         {
             classRecords.Clear();
+            pendingFastestLapClasses.Clear();
+            fastestLapCardClass = null;
+            fastestLapCardUntil = 0;
             nextLapUpdate = 0;
             classRecordsThrough = 0;
         }
@@ -371,12 +378,39 @@ namespace iRacingDirector.Plugin.F1Style
                     continue;
 
                 var driver = DriverAt(lap.CarIdx);
-                if (driver != null)
-                    classRecords[driver.CarClassID] = lap;
+                if (driver == null)
+                    continue;
+
+                AdvanceFastestLapCard(lap.Time);
+                var classId = driver.CarClassID;
+                classRecords[classId] = lap;
+                if (!fastestLapCardClass.HasValue || fastestLapCardClass == classId)
+                {
+                    fastestLapCardClass = classId;
+                    fastestLapCardUntil = lap.Time + FastestLapCardSeconds;
+                }
+                else if (!pendingFastestLapClasses.Contains(classId))
+                    pendingFastestLapClasses.Enqueue(classId);
+            }
+            AdvanceFastestLapCard(seconds);
+        }
+
+        private void AdvanceFastestLapCard(double seconds)
+        {
+            while (fastestLapCardClass.HasValue && seconds >= fastestLapCardUntil)
+            {
+                if (pendingFastestLapClasses.Count == 0)
+                {
+                    fastestLapCardClass = null;
+                    break;
+                }
+
+                fastestLapCardClass = pendingFastestLapClasses.Dequeue();
+                fastestLapCardUntil += FastestLapCardSeconds;
             }
         }
 
-        private void DrawFastestLap(double seconds)
+        private void DrawFastestLap()
         {
             if (Broadcast == null || Broadcast.BestLaps.Count == 0)
             {
@@ -385,11 +419,10 @@ namespace iRacingDirector.Plugin.F1Style
                 return;
             }
 
-            var active = classRecords.Where(entry => seconds - entry.Value.Time < 15).OrderBy(entry => entry.Key).ToArray();
-            if (active.Length == 0)
+            if (!fastestLapCardClass.HasValue)
                 return;
 
-            var record = active[(int)(Math.Max(0, seconds) / 5) % active.Length].Value;
+            var record = classRecords[fastestLapCardClass.Value];
             var leader = DriverAt(record.CarIdx);
             DrawFastestLapCard(multiclass ? ClassLabel(leader) : "", leader.UserName, record.LapSeconds);
         }
