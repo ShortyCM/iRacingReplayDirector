@@ -10,6 +10,7 @@ namespace iRacingReplayDirector.Phases.Analysis
         public int PassingCarIdx;
         public int PassedCarIdx;
         public int Position;
+        public int ClassPosition;
         public int ReplayFrame;
         public double PassSessionTime;
         public double StartSessionTime;
@@ -32,6 +33,7 @@ namespace iRacingReplayDirector.Phases.Analysis
 
         private readonly Pair[,] pairs = new Pair[MaxCars, MaxCars];
         private readonly float[] distance = new float[MaxCars];
+        private readonly long[] classIds = new long[MaxCars];
         private readonly float[] previousDistance = Enumerable.Repeat(-1f, MaxCars).ToArray();
         private readonly Incidents.Incident[] incidents;
         private int lastFrame = -1;
@@ -65,7 +67,10 @@ namespace iRacingReplayDirector.Phases.Analysis
             {
                 if (car.HasData && !car.HasSeenCheckeredFlag && car.TrackSurface == TrackLocation.OnTrack
                     && !car.Details.IsOnPitRoad && car.DistancePercentage >= 0 && car.DistancePercentage <= 1)
+                {
                     distance[car.CarIdx] = car.TotalDistance;
+                    classIds[car.CarIdx] = car.Details.Driver.CarClassID;
+                }
             }
 
             for (var first = 0; first < MaxCars; first++)
@@ -79,7 +84,8 @@ namespace iRacingReplayDirector.Phases.Analysis
 
         private void UpdatePair(Telemetry telemetry, int first, int second, ref Pair pair)
         {
-            if (distance[first] < 0 || distance[second] < 0 || distance[first] + 0.005f < previousDistance[first]
+            if (distance[first] < 0 || distance[second] < 0 || classIds[first] != classIds[second]
+                || distance[first] + 0.005f < previousDistance[first]
                 || distance[second] + 0.005f < previousDistance[second])
             {
                 pair = default(Pair);
@@ -99,8 +105,7 @@ namespace iRacingReplayDirector.Phases.Analysis
             if (pair.Pending == null)
             {
                 var leader = order > 0 ? first : second;
-                pair.Pending = NewPass(telemetry.SessionTime, telemetry.ReplayFrameNum, leader,
-                    order > 0 ? second : first, telemetry.Positions[leader]);
+                pair.Pending = NewPass(telemetry, leader, order > 0 ? second : first);
             }
             else if (telemetry.SessionTime - pair.Pending.PassSessionTime >= ConfirmationSeconds)
             {
@@ -110,8 +115,13 @@ namespace iRacingReplayDirector.Phases.Analysis
             }
         }
 
-        private Overtake NewPass(double time, int frame, int passing, int passed, int position)
+        private Overtake NewPass(Telemetry telemetry, int passing, int passed)
         {
+            var time = telemetry.SessionTime;
+            var position = telemetry.Positions[passing];
+            var classId = classIds[passing];
+            var classPosition = 1 + telemetry.RaceCars.Count(car => car.Details.Driver.CarClassID == classId && car.Position < position);
+
             var start = time - LeadInSeconds;
             var end = time + TailSeconds;
             foreach (var incident in incidents)
@@ -129,7 +139,8 @@ namespace iRacingReplayDirector.Phases.Analysis
                 PassingCarIdx = passing,
                 PassedCarIdx = passed,
                 Position = position,
-                ReplayFrame = frame,
+                ClassPosition = classPosition,
+                ReplayFrame = telemetry.ReplayFrameNum,
                 PassSessionTime = time,
                 StartSessionTime = start,
                 EndSessionTime = end

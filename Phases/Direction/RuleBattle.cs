@@ -181,7 +181,7 @@ namespace iRacingReplayDirector.Phases.Direction
 
         void UpdateCameraIfOvertake(DataSample data)
         {
-            if (BattlersHaveSwappedPositions(data))
+            if (battleFollower.Driver.CarClassID == battleLeader.Driver.CarClassID && BattlersHaveSwappedPositions(data))
             {
                 battleEndTime = data.Telemetry.SessionTimeSpan + this.battleStickyPeriod;
                 TraceInfo.WriteLine("{0} {1} has overtaken {2}", data.Telemetry.SessionTimeSpan, battleFollower.UserName, battleLeader.UserName);

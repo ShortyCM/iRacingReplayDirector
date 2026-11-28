@@ -94,7 +94,7 @@ namespace iRacingReplayDirector.Phases
             }
 
             TraceInfo.WriteLine("Overtake scan found {0} passes.", scan.Passes.Count);
-            return scan.Passes.OrderBy(pass => pass.ReplayFrame).ThenBy(pass => pass.Position).ToList();
+            return scan.Passes.OrderBy(pass => pass.ReplayFrame).ThenBy(pass => pass.ClassPosition).ToList();
         }
 
         void AnalyseIncidents()

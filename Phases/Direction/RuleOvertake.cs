@@ -25,7 +25,7 @@ namespace iRacingReplayDirector.Phases.Direction
         internal RuleOvertake(CameraControl cameras, IEnumerable<Overtake> passes, List<OverlayData.RaceEvent> highlights)
         {
             this.cameras = cameras;
-            this.passes = passes.OrderBy(pass => pass.Position).ThenBy(pass => pass.ReplayFrame).ToArray();
+            this.passes = passes.OrderBy(pass => pass.ClassPosition).ThenBy(pass => pass.ReplayFrame).ToArray();
             this.highlights = highlights;
         }
 
@@ -57,8 +57,8 @@ namespace iRacingReplayDirector.Phases.Direction
             var driver = data.Telemetry.Cars[target.PassingCarIdx].Details;
             var camera = cameras.FindACamera(new[] { CameraAngle.LookingAtCar });
             cameras.CameraOnDriver(driver.CarNumberRaw, camera.CameraNumber);
-            TraceInfo.WriteLine("{0} Showing {1} overtaking for position {2}",
-                data.Telemetry.SessionTimeSpan, driver.UserName, target.Position);
+            TraceInfo.WriteLine("{0} Showing {1} overtaking for class position {2}",
+                data.Telemetry.SessionTimeSpan, driver.UserName, target.ClassPosition);
         }
 
         internal void RecordFrame(DataSample data, TimeSpan captureTime)
@@ -88,7 +88,7 @@ namespace iRacingReplayDirector.Phases.Direction
                 {
                     Interest = InterestState.Overtake,
                     WithOvertake = true,
-                    Position = recording.Position,
+                    Position = recording.ClassPosition,
                     RaceLapNumber = lap,
                     StartTime = start,
                     EndTime = end
