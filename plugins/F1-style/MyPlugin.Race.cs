@@ -396,7 +396,7 @@ namespace iRacingDirector.Plugin.F1Style
 
         private void DrawFastestLapCard(string classLabel, string driverName, double seconds)
         {
-            const int right = 1240, top = 67, badgeHeight = 48, detailsHeight = 24;
+            const int right = 1240, top = 547, badgeHeight = 48, detailsHeight = 24;
             var width = (int)Math.Round((double)badgeHeight * FastestLapBadge.Width / FastestLapBadge.Height);
             var left = right - width;
             DrawArtwork(FastestLapBadge, new Rectangle(left, top, width, badgeHeight));
