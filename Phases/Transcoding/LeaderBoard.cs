@@ -64,6 +64,12 @@ namespace iRacingReplayDirector.Phases.Transcoding
             plugin.RaceOverlay(elapsed);
         }
 
+        internal void Radio(Graphics graphics, long timestamp)
+        {
+            plugin.SetReplayConfig(OverlayData);
+            plugin.DrawRadioOverlay(graphics, timestamp);
+        }
+
         public void Outro(Graphics graphics, long duration, long timestamp, long period)
         {
             plugin.SetReplayConfig(OverlayData);

@@ -281,6 +281,12 @@ namespace iRacingDirector.Plugin.F1Style
             Text(gap ?? "–", Bold, Color.White, area, CentreText);
         }
 
+        public void RadioOverlay(long timestamp)
+        {
+            ReadSession();
+            OnCanvas(() => DrawRadio(TimeSpan.FromTicks(timestamp).TotalSeconds));
+        }
+
         private void DrawRadio(double seconds)
         {
             if (Broadcast == null)
@@ -292,8 +298,6 @@ namespace iRacingDirector.Plugin.F1Style
             if (carIdx < 0)
                 return;
             var driver = DriverAt(carIdx) ?? EventData.CompetingDrivers.FirstOrDefault(d => d.CarIdx == carIdx && !d.IsPaceCar);
-            if (driver == null)
-                return;
 
             Block(Dark, new RectangleF(1014, 346, 226, 27));
             Block(Grey, new RectangleF(1020, 347, 53, 25));
@@ -302,7 +306,7 @@ namespace iRacingDirector.Plugin.F1Style
                 var height = 5 + 12 * (float)Math.Abs(Math.Sin(seconds * (7 + i) + i));
                 Block(Accents[0], new RectangleF(1025 + i * 6, 359.5f - height / 2, 3, height));
             }
-            Text(driver.UserName, Regular, Color.White, new RectangleF(1076, 346, 158, 27));
+            Text(driver?.UserName ?? "Team Radio", Regular, Color.White, new RectangleF(1076, 346, 158, 27));
         }
 
         private void DrawPitTransitions(double seconds)

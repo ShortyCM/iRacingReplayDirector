@@ -32,6 +32,7 @@ namespace iRacingReplayDirector
         dynamic plugin;
         Type pluginType;
         readonly Action<long, long> timedRaceOverlay;
+        readonly Action<long> radioOverlay;
         readonly int fastestLapCardSeconds = 15;
         OverlayData data;
         long timestamp;
@@ -82,6 +83,10 @@ namespace iRacingReplayDirector
                 if (timedOverlay != null && !timedOverlay.IsStatic && timedOverlay.ReturnType == typeof(void))
                     timedRaceOverlay = (Action<long, long>)timedOverlay.CreateDelegate(typeof(Action<long, long>), (object)plugin);
 
+                var radio = pluginType.GetMethod("RadioOverlay", new[] { typeof(long) });
+                if (radio != null && !radio.IsStatic && radio.ReturnType == typeof(void))
+                    radioOverlay = (Action<long>)radio.CreateDelegate(typeof(Action<long>), (object)plugin);
+
                 var fastestLapDuration = pluginType.GetField("FastestLapCardSeconds", BindingFlags.Public | BindingFlags.Static);
                 if (fastestLapDuration != null && fastestLapDuration.IsLiteral && fastestLapDuration.FieldType == typeof(int))
                     fastestLapCardSeconds = (int)fastestLapDuration.GetRawConstantValue();
@@ -113,6 +118,15 @@ namespace iRacingReplayDirector
         public void DrawOutroFlashCard(long duration, long period)
         {
             plugin.OutroFlashCard(duration, period);
+        }
+
+        internal void DrawRadioOverlay(Graphics graphics, long timestamp)
+        {
+            if (radioOverlay == null)
+                return;
+
+            SetGraphics(graphics);
+            radioOverlay(timestamp);
         }
 
         public void SetGraphics(Graphics graphics)

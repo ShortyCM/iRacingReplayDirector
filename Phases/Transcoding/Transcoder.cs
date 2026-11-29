@@ -409,7 +409,8 @@ namespace iRacingReplayDirector.Phases.Transcoding
                             if (recording.File.isIntroVideo)
                                 renderer.Intro(graphics, Ticks(segment.Frames / frameRate), Ticks(timestamp));
                             else
-                                DrawRaceOverlay(renderer, graphics, timestamp, outputFrame, raceFrame++, frameRate, results);
+                                DrawRaceOverlay(renderer, graphics, timestamp, outputFrame, raceFrame++, frameRate, results,
+                                    frame < segment.Frames);
                         }
                         var pixels = bitmap.LockBits(bounds, ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
                         try
@@ -431,7 +432,7 @@ namespace iRacingReplayDirector.Phases.Transcoding
         }
 
         private static void DrawRaceOverlay(LeaderBoard renderer, Graphics graphics, double time, long outputFrame,
-            long raceFrame, double frameRate, ResultsTiming results)
+            long raceFrame, double frameRate, ResultsTiming results, bool hasRaceFootage)
         {
             if (results == null || outputFrame < results.StartFrame)
             {
@@ -443,6 +444,8 @@ namespace iRacingReplayDirector.Phases.Transcoding
             var elapsed = outputFrame - results.StartFrame;
             if (elapsed < results.Frames)
                 renderer.Outro(graphics, Ticks(results.Frames / frameRate), Ticks(time), Ticks(elapsed / frameRate));
+            if (hasRaceFootage)
+                renderer.Radio(graphics, Ticks(time));
         }
 
         private static long Ticks(double seconds)
