@@ -101,7 +101,10 @@ shown by the director.
 Troubleshooting
 ===============
 
-If encoding reports that no highlight cuts could be calculated, reduce **Duration of Highlight video** in **Configure General Settings** and try again.
+The highlight duration includes qualifying and final results. For a shorter
+edit, Replay Director trims the race footage and keeps each results page at
+its full duration. If the recording is shorter than the target, the edit uses
+the available footage.
 
 History
 ==============
