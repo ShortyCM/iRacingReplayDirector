@@ -327,7 +327,7 @@ namespace iRacingDirector.Plugin.F1Style
                 Block(Black, new RectangleF(1020, top, 253, 50));
                 Text(pit.Entering ? "Entering Pits" : "Exiting Pits", Bold, pit.Entering ? Accents[1] : Accents[0],
                     new RectangleF(1026, top, 143, 24));
-                var value = pit.Entering ? "Stops " + pit.Stops : pit.StopSeconds.ToString("0.0", CultureInfo.InvariantCulture) + " s";
+                var value = pit.Entering ? "Stops " + pit.Stops : FormatPitStopTime(pit.StopSeconds);
                 Text(value, Regular, Color.White, new RectangleF(1170, top, 96, 24), RightText);
                 Text("#" + driver.CarNumber + " " + driver.UserName, Regular, Color.White, new RectangleF(1026, top + 24, 240, 24));
                 if (pit.Entering)
@@ -335,6 +335,16 @@ namespace iRacingDirector.Plugin.F1Style
                 else
                     shownExit = true;
             }
+        }
+
+        private static string FormatPitStopTime(double seconds)
+        {
+            var rounded = Math.Round(seconds, 1, MidpointRounding.AwayFromZero);
+            if (rounded < 60)
+                return rounded.ToString("0.0", CultureInfo.InvariantCulture) + " s";
+
+            var minutes = Math.Floor(rounded / 60);
+            return string.Format(CultureInfo.InvariantCulture, "{0:0}:{1:00.0}", minutes, rounded - minutes * 60);
         }
 
         private void ResetClassRecords()
