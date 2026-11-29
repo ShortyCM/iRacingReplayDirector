@@ -185,6 +185,11 @@ namespace iRacingReplayDirector
             cb_EncodeVideoAfterCapture.Checked = Properties.Settings.Default.bEncodeVideoAfterCapture;
             cb_ShortTestOnly.Checked = Properties.Settings.Default.bShortTestOnly;
             cb_ScanOvertakes.Checked = Properties.Settings.Default.bScanOvertakes;
+            cb_ScanOvertakes.CheckedChanged += (control, args) =>
+            {
+                Properties.Settings.Default.bScanOvertakes = cb_ScanOvertakes.Checked;
+                Properties.Settings.Default.Save();
+            };
             cb_HighLightVideoOnly.Checked = Properties.Settings.Default.bHighLightVideoOnly;
 
 
@@ -245,7 +250,6 @@ namespace iRacingReplayDirector
             Properties.Settings.Default.bCloseiRacingAfterRecording = cb_CloseiRacingAfterRecording.Checked;
             Properties.Settings.Default.bEncodeVideoAfterCapture = cb_EncodeVideoAfterCapture.Checked;
             Properties.Settings.Default.bShortTestOnly = cb_ShortTestOnly.Checked;
-            Properties.Settings.Default.bScanOvertakes = cb_ScanOvertakes.Checked;
             Properties.Settings.Default.bHighLightVideoOnly = cb_HighLightVideoOnly.Checked;
             Properties.Settings.Default.Save();
 
