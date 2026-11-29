@@ -56,6 +56,8 @@ namespace iRacingReplayDirector.Phases
         internal void _CaptureRaceTest(Action<string> onComplete, IEnumerable<DataSample> samples)
         {
             var overlayData = new OverlayData();
+            if (qualifyingRadio != null)
+                overlayData.Broadcast.QualifyingRadio = qualifyingRadio;
             if (overtakes != null)
                 overlayData.Overtakes.AddRange(overtakes);
             var removalEdits = new RemovalEdits(overlayData.RaceEvents);

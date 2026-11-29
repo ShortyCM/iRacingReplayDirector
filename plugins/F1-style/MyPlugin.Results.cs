@@ -65,6 +65,8 @@ namespace iRacingDirector.Plugin.F1Style
                 Text(qualifying ? QualifyingFooter() : RaceFooter(results), Regular, Color.White,
                     new RectangleF(294, footerTop, 691, 30));
                 DrawSeriesLogo();
+                if (qualifying)
+                    DrawRadio(Broadcast?.QualifyingRadio, TimeSpan.FromTicks(timestamp).TotalSeconds);
             });
         }
 

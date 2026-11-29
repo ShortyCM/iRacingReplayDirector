@@ -51,7 +51,7 @@ namespace iRacingDirector.Plugin.F1Style
                 Graphics.Restore(leaderboardState);
 
                 DrawGaps(standings, seconds);
-                DrawRadio(seconds);
+                DrawRadio(Broadcast?.Radio, seconds);
                 DrawPitTransitions(seconds);
                 DrawFastestLap();
                 DrawSeriesLogo();
@@ -284,17 +284,17 @@ namespace iRacingDirector.Plugin.F1Style
         public void RadioOverlay(long timestamp)
         {
             ReadSession();
-            OnCanvas(() => DrawRadio(TimeSpan.FromTicks(timestamp).TotalSeconds));
+            OnCanvas(() => DrawRadio(Broadcast?.Radio, TimeSpan.FromTicks(timestamp).TotalSeconds));
         }
 
-        private void DrawRadio(double seconds)
+        private void DrawRadio(List<RadioTransmission> radio, double seconds)
         {
-            if (Broadcast == null)
+            if (radio == null)
                 return;
-            var index = LatestAt(Broadcast.Radio, seconds, entry => entry.Time);
+            var index = LatestAt(radio, seconds, entry => entry.Time);
             if (index < 0)
                 return;
-            var carIdx = Broadcast.Radio[index].CarIdx;
+            var carIdx = radio[index].CarIdx;
             if (carIdx < 0)
                 return;
             var driver = DriverAt(carIdx) ?? EventData.CompetingDrivers.FirstOrDefault(d => d.CarIdx == carIdx && !d.IsPaceCar);

@@ -31,7 +31,6 @@ namespace iRacingReplayDirector.Phases.Capturing
         private readonly BroadcastData broadcast;
         private readonly CarTiming[] cars = Enumerable.Range(0, 64).Select(_ => new CarTiming()).ToArray();
         private readonly Dictionary<long, double> bestLapByClass = new Dictionary<long, double>();
-        private int radioCar = -1;
         private double nextSnapshot;
         private double lastSnapshotTime;
         private double trackKm;
@@ -54,7 +53,7 @@ namespace iRacingReplayDirector.Phases.Capturing
                 double.TryParse(length.Split(' ')[0], NumberStyles.Float, CultureInfo.InvariantCulture, out trackKm);
             }
 
-            RecordRadio(telemetry, time);
+            RecordRadio(broadcast.Radio, telemetry, time);
             foreach (var car in telemetry.RaceCars)
             {
                 var state = cars[car.CarIdx];
@@ -105,15 +104,13 @@ namespace iRacingReplayDirector.Phases.Capturing
             return telemetry.SessionTime;
         }
 
-        private void RecordRadio(Telemetry telemetry, double time)
+        internal static void RecordRadio(List<RadioTransmission> radio, Telemetry telemetry, double time)
         {
             object value;
             var speaker = telemetry.TryGetValue("RadioTransmitCarIdx", out value) && value is int ? (int)value : -1;
-            if (speaker == radioCar)
-                return;
-
-            broadcast.Radio.Add(new RadioTransmission { Time = time, CarIdx = speaker });
-            radioCar = speaker;
+            var previous = radio.Count == 0 ? -1 : radio[radio.Count - 1].CarIdx;
+            if (speaker != previous)
+                radio.Add(new RadioTransmission { Time = time, CarIdx = speaker });
         }
 
         private void RecordMotion(Car car, CarTiming state, double distance, double sessionTime, double time, SessionState raceState)

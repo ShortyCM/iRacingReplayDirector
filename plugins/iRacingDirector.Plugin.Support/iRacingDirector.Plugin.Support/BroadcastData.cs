@@ -7,6 +7,7 @@ namespace iRacingDirector.Plugin
     {
         public List<TimingSnapshot> Timing = new List<TimingSnapshot>();
         public List<RadioTransmission> Radio = new List<RadioTransmission>();
+        public List<RadioTransmission> QualifyingRadio = new List<RadioTransmission>();
         public List<PitTransition> Pits = new List<PitTransition>();
         public List<LapTimeUpdate> BestLaps = new List<LapTimeUpdate>();
     }

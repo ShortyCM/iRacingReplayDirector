@@ -18,17 +18,23 @@
 //
 
 using iRacingDirector.Plugin;
+using iRacingReplayDirector.Phases.Capturing;
 using iRacingReplayDirector.Phases.Direction;
 using iRacingSDK;
 using iRacingSDK.Support;
 using System;
+using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Threading;
+using System.Threading.Tasks;
 
 namespace iRacingReplayDirector.Phases
 {
     public partial class IRacingReplay
     {
+        List<RadioTransmission> qualifyingRadio;
+
         void _CaptureOpeningScenes(Action onComplete)
         {
             var data = iRacing.GetDataFeed().First();
@@ -61,14 +67,41 @@ namespace iRacingReplayDirector.Phases
 
             var videoCapture = new VideoCapture();
             videoCapture.Activate(workingFolder);
+            var captureClock = Stopwatch.StartNew();
+            var radio = new List<RadioTransmission>();
+            Task.Run(() => CaptureQualifyingRadio(radio, captureClock, duration));
             Thread.Sleep(duration);
 
             var fileNames = videoCapture.Deactivate();
             if (fileNames.Count == 0)
                 return;
 
+            lock (radio)
+                qualifyingRadio = new List<RadioTransmission>(radio);
             TraceInfo.WriteLine("Captured intro video into file {0}", fileNames[0]);
             _WithIntroVideo(fileNames[0].FileName);
+        }
+
+        void CaptureQualifyingRadio(List<RadioTransmission> radio, Stopwatch captureClock, TimeSpan duration)
+        {
+            try
+            {
+                foreach (var sample in new iRacingConnection().GetDataFeed(logging: false))
+                {
+                    lock (radio)
+                    {
+                        var elapsed = captureClock.Elapsed;
+                        if (elapsed >= duration || token.IsCancellationRequested)
+                            break;
+                        if (sample.IsConnected)
+                            RecordBroadcastData.RecordRadio(radio, sample.Telemetry, elapsed.TotalSeconds);
+                    }
+                }
+            }
+            catch (Exception error)
+            {
+                TraceError.WriteLine("Unable to capture qualifying radio telemetry. {0}", error.Message);
+            }
         }
     }
 }
