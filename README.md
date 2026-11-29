@@ -50,7 +50,8 @@ in rows 11–20. Two classes get 10 rows each with five leaders pinned. Three
 classes get 7, 7, and 6 rows with three leaders pinned per class. Unused class
 rows go to other classes in display order. The last page fills the rotating
 rows and ends with the last-place driver, overlapping the previous page when
-needed. Series 285 uses GTP, then GTO. Series 539 uses GTP, LMP2, then GT3.
+needed. IMSA Vintage (series 285) uses GTP, then GTO. IMSA Fixed (series 539)
+uses GTP, LMP2, then GT3.
 Other classes are ordered by the SDK's relative speed value, breaking ties by
 class ID. Four or more classes use the overall leaderboard with the camera car
 in the last row when it falls outside the top 20.
