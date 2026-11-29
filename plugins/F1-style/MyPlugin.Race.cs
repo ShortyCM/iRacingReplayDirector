@@ -163,16 +163,13 @@ namespace iRacingDirector.Plugin.F1Style
                 var position = multiclass ? standing.ClassPosition : driver.Position.Value;
                 var row = new RectangleF(0, firstDriverRow + i * 25, width, 24);
                 var background = standing == focused ? Color.FromArgb(242, 64, 64, 64) : i % 2 == 0 ? Dark : Grey;
-                DriverRow(row, position, Accent(driver.DriverDetails, driver.Position.Value), background, 42);
+                DriverRow(row, position, Accent(driver.DriverDetails, driver.Position.Value), background, 42,
+                    multiclass ? ClassLabel(driver.DriverDetails) : null);
 
-                var label = multiclass ? ClassLabel(driver.DriverDetails) : "";
                 var hasStops = driver.PitStopCount > 0;
                 var fastest = IsFastestLapHolder(driver);
                 var textRight = row.Right - (fastest ? row.Height : 0) - 6;
-                var classWidth = label.Length <= 4 ? 31 : 49;
-                if (label.Length > 0)
-                    Text(label, Small, Muted, new RectangleF(48, row.Y, classWidth, row.Height));
-                var nameX = label.Length > 0 ? 51 + classWidth : 48;
+                const int nameX = 48;
                 Text(ShortName(driver.UserName), standing == focused ? Bold : Regular, Color.White,
                     new RectangleF(nameX, row.Y, textRight - (hasStops ? 22 : 0) - nameX, row.Height));
                 if (hasStops)
@@ -261,13 +258,12 @@ namespace iRacingDirector.Plugin.F1Style
             var driver = DriverAt(timing.CarIdx);
             var row = new RectangleF(x, GapBarTop, 245, GapBarHeight);
             DriverRow(row, multiclass ? timing.ClassPosition : timing.Position,
-                Accent(driver, timing.Position), focused ? Dark : Black);
+                Accent(driver, timing.Position), focused ? Dark : Black,
+                classLabel: multiclass ? ClassLabel(driver) : null);
             if (driver == null)
                 return;
 
-            if (multiclass)
-                Text(ClassLabel(driver), Small, Muted, new RectangleF(x + 53, row.Y, 48, row.Height));
-            var nameX = x + (multiclass ? 104 : 53);
+            var nameX = x + 53;
             var nameRight = timing.SpeedKph >= 0 ? x + 210 : x + 239;
             Text(driver.UserName, Bold, Color.White, new RectangleF(nameX, row.Y, nameRight - nameX, row.Height));
             if (timing.SpeedKph >= 0)
@@ -434,15 +430,11 @@ namespace iRacingDirector.Plugin.F1Style
             var width = (int)Math.Round((double)badgeHeight * FastestLapBadge.Width / FastestLapBadge.Height);
             var left = right - width;
             DrawArtwork(FastestLapBadge, new Rectangle(left, top, width, badgeHeight));
+            Text(classLabel, Small, Color.White, new RectangleF(right - 86, top + 2, 80, 13), RightText);
 
             var detailsTop = top + badgeHeight;
             Block(Black, new RectangleF(left, detailsTop, width, detailsHeight));
             var nameLeft = left + 6;
-            if (!string.IsNullOrEmpty(classLabel))
-            {
-                Text(classLabel, Small, Muted, new RectangleF(nameLeft, detailsTop, 50, detailsHeight));
-                nameLeft += 54;
-            }
             Text(ShortName(driverName), Regular, Color.White,
                 new RectangleF(nameLeft, detailsTop, right - 86 - nameLeft, detailsHeight));
             Text(SecondsText(seconds), Bold, Color.White, new RectangleF(right - 86, detailsTop, 80, detailsHeight), RightText);
