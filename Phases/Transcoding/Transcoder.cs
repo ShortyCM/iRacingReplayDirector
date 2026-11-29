@@ -108,15 +108,22 @@ namespace iRacingReplayDirector.Phases.Transcoding
             var segments = highlights
                 ? PlanHighlights(recordings, data.RaceEvents, frameRate, qualifyingDuration, resultsStart, resultsDuration, out results)
                 : recordings.Select(recording => FullSegment(recording, frameRate, qualifyingDuration)).ToArray();
-            if (!highlights && resultsDuration > 0)
+            if (!highlights)
             {
-                results = new ResultsTiming
-                {
-                    StartFrame = FindResultsStartFrame(segments, resultsStart.Value, frameRate),
-                    Frames = (long)Math.Round(resultsDuration * frameRate)
-                };
+                var firstRaceSegment = segments.First(segment => !segment.Recording.File.isIntroVideo);
                 var lastRaceSegment = segments.Last(segment => !segment.Recording.File.isIntroVideo);
-                lastRaceSegment.TailHoldFrames = Math.Max(0, results.StartFrame + results.Frames - segments.Sum(segment => segment.Frames));
+                firstRaceSegment.FadeIn = true;
+                lastRaceSegment.FadeOut = true;
+
+                if (resultsDuration > 0)
+                {
+                    results = new ResultsTiming
+                    {
+                        StartFrame = FindResultsStartFrame(segments, resultsStart.Value, frameRate),
+                        Frames = (long)Math.Round(resultsDuration * frameRate)
+                    };
+                    lastRaceSegment.TailHoldFrames = Math.Max(0, results.StartFrame + results.Frames - segments.Sum(segment => segment.Frames));
+                }
             }
 
             destination = Path.GetFullPath(destination);
