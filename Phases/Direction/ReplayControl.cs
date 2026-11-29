@@ -35,12 +35,12 @@ namespace iRacingReplayDirector.Phases.Direction
         IDirectionRule currentRule;
 
         public ReplayControl(SessionData sessionData, Incidents incidents, RemovalEdits removalEdits, TrackCameras trackCameras)
-            : this(sessionData, incidents, removalEdits, trackCameras, null)
+            : this(sessionData, incidents, removalEdits, trackCameras, null, null)
         {
         }
 
         internal ReplayControl(SessionData sessionData, Incidents incidents, RemovalEdits removalEdits,
-            TrackCameras trackCameras, OverlayData overlayData)
+            TrackCameras trackCameras, OverlayData overlayData, FinishOrder finishOrder)
         {
             var cameras = trackCameras.Where(tc => tc.TrackName == sessionData.WeekendInfo.TrackDisplayName).ToArray();
 
@@ -58,7 +58,7 @@ namespace iRacingReplayDirector.Phases.Direction
             var battleMarker = removalEdits.For(InterestState.Battle);
             var restartMarker = removalEdits.For(InterestState.Restart);
 
-            var ruleLastSectors = new RuleLastLapPeriod(cameraControl, removalEdits);
+            var ruleLastSectors = new RuleLastLapPeriod(cameraControl, removalEdits, finishOrder);
             var ruleUnlimitedIncident = new RuleIncident(cameraControl, removalEdits, incidents, 999);
             var ruleLimitedIncident = new RuleIncident(cameraControl, removalEdits, incidents, Settings.Default.IgnoreIncidentsBelowPosition);
             var ruleFirstSectors = new RuleFirstLapPeriod(cameraControl, removalEdits);

@@ -64,7 +64,7 @@ namespace iRacingReplayDirector.Phases
             var recordBroadcastData = new RecordBroadcastData(overlayData.Broadcast);
             var fastestLaps = new RecordFastestLaps(overlayData);
             var replayControl = new ReplayControl(samples.First().SessionData, incidents, removalEdits, TrackCameras,
-                overtakes == null ? null : overlayData);
+                overtakes == null ? null : overlayData, finishOrder);
             var sessionDataCapture = new SessionDataCapture(overlayData);
             var captureLeaderBoardEveryHalfSecond = new SampleFilter(TimeSpan.FromSeconds(0.5),
                 new CaptureLeaderBoard(overlayData, commentaryMessages, removalEdits).Process);
@@ -90,7 +90,7 @@ namespace iRacingReplayDirector.Phases
                 .WithCorrectedDistances()
                 .WithFastestLaps()
                 .WithFinishingStatus()
-                .TakeUntil(3.Seconds()).Of(d => d.Telemetry.LeaderHasFinished && d.Telemetry.RaceCars.All(c => c.HasSeenCheckeredFlag || c.HasRetired || c.TrackSurface != TrackLocation.OnTrack))
+                .TakeUntil(3.Seconds()).Of(d => RaceCoverageComplete(d.Telemetry))
                 .TakeUntil(3.Seconds()).AfterReplayPaused();
 
             if (shortTestOnly)
@@ -153,6 +153,16 @@ namespace iRacingReplayDirector.Phases
                     throw new Exception("Could not terminate iRacing Simulator".F(workingFolder));
                 }
             }
+        }
+
+        bool RaceCoverageComplete(Telemetry telemetry)
+        {
+            var frame = telemetry.ReplayFrameNum;
+            if (!telemetry.LeaderHasFinished || (finishOrder != null && frame < finishOrder.LastFrame))
+                return false;
+
+            return telemetry.RaceCars.All(car => car.HasSeenCheckeredFlag || car.HasRetired ||
+                car.TrackSurface != TrackLocation.OnTrack || (finishOrder != null && finishOrder.ForCar(car.CarIdx) != null));
         }
 
         static void AltTabBackToApp()

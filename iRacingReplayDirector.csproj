@@ -222,6 +222,7 @@
     </Compile>
     <Compile Include="Phases\AnalyseRace.cs" />
     <Compile Include="Phases\Analysis\Incident.cs" />
+    <Compile Include="Phases\Analysis\FinishOrder.cs" />
     <Compile Include="Phases\Analysis\OvertakeScan.cs" />
     <Compile Include="Phases\CaptureRace.cs" />
     <Compile Include="Phases\Capturing\CaptureLeaderBoard.cs" />

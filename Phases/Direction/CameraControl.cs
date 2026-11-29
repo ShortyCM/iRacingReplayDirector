@@ -107,6 +107,11 @@ namespace iRacingReplayDirector.Phases.Direction
             //TraceDebug.WriteLine("CameraOnDriver called for carNumber: {0} cameraGroup: {1} camera: {2}".F(carNumber, group, camera));
         }
 
+        internal void CameraOnFinishingDriver(short carNumber)
+        {
+            iRacing.Replay.NoWait.CameraOnDriver(carNumber, LastLapCameraNumber);
+        }
+
         public void CameraOnPositon(short carPosition, short group, short camera = 0)
         {
             iRacing.Replay.CameraOnPositon(carPosition, group, camera);

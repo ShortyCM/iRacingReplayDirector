@@ -16,11 +16,11 @@
 // You should have received a copy of the GNU General Public License
 // along with iRacingReplayDirector.  If not, see <http://www.gnu.org/licenses/>.
 
+using iRacingReplayDirector.Phases.Analysis;
 using iRacingReplayDirector.Phases.Capturing;
 using iRacingSDK;
 using iRacingSDK.Support;
 using System;
-using System.Diagnostics;
 using System.Linq;
 
 namespace iRacingReplayDirector.Phases.Direction
@@ -29,21 +29,33 @@ namespace iRacingReplayDirector.Phases.Direction
     {
         readonly EditMarker editMarker;
         readonly CameraControl cameraControl;
+        readonly FinishOrder finishOrder;
+        const int FinishHoldFrames = 2 * FinishOrder.FramesPerSecond;
 
         int lastFinisherCarIdx = -1;
-        DateTime timeOfFinisher = DateTime.Now;
+        int? crossedAt;
+        int retryCameraAt;
         bool lastLapHasStarted;
         TimeSpan trackLeaderFrom;
         bool startLastLapPeriod = false;
 
         public RuleLastLapPeriod(CameraControl cameraControl, RemovalEdits removalEdits)
+            : this(cameraControl, removalEdits, null)
+        {
+        }
+
+        internal RuleLastLapPeriod(CameraControl cameraControl, RemovalEdits removalEdits, FinishOrder finishOrder)
         {
             this.editMarker = removalEdits.For(InterestState.LastLap);
             this.cameraControl = cameraControl;
+            this.finishOrder = finishOrder;
         }
 
         public bool IsActive(DataSample data)
         {
+            if (startLastLapPeriod)
+                return true;
+
             if (!lastLapHasStarted && data.Telemetry.RaceLaps == data.Telemetry.Session.ResultsLapsComplete)
             {
                 lastLapHasStarted = true;
@@ -54,71 +66,68 @@ namespace iRacingReplayDirector.Phases.Direction
             var isInLastPeriod = lastLapHasStarted && data.Telemetry.SessionTimeSpan > trackLeaderFrom;
 
             if (isInLastPeriod)
-                OnlyOnce(ref startLastLapPeriod, () =>
-                {
-                    editMarker.Start();
-                    TraceInfo.WriteLine("{0} Tracking leader on final lap", data.Telemetry.SessionTimeSpan);
-                });
+            {
+                startLastLapPeriod = true;
+                editMarker.Start();
+                TraceInfo.WriteLine("{0} Tracking leader on final lap", data.Telemetry.SessionTimeSpan);
+            }
 
             return isInLastPeriod;
         }
 
         public void Direct(DataSample data)
         {
-            SwitchToFinishingDrivers(data);
-        }
-
-        void SwitchToFinishingDrivers(DataSample data)
-        {
-            var currentFinisher = lastFinisherCarIdx < 0 ? null : data.Telemetry.Cars[lastFinisherCarIdx];
-            if (currentFinisher != null && !currentFinisher.HasSeenCheckeredFlag && !currentFinisher.HasRetired)
+            var telemetry = data.Telemetry;
+            var frame = telemetry.ReplayFrameNum;
+            var current = lastFinisherCarIdx < 0 || lastFinisherCarIdx >= telemetry.SessionData.DriverInfo.CompetingDrivers.Length
+                ? null : telemetry.Cars[lastFinisherCarIdx];
+            if (current != null)
             {
-                timeOfFinisher = DateTime.Now.AddSeconds(2.0 * Settings.AppliedTimingFactor);
-                return;
+                var recorded = finishOrder == null ? null : finishOrder.ForCar(current.CarIdx);
+                if (!crossedAt.HasValue && (current.HasSeenCheckeredFlag || (recorded != null && frame >= recorded.ReplayFrame)))
+                    crossedAt = frame;
+
+                if (!crossedAt.HasValue && (recorded != null || !current.HasRetired))
+                {
+                    if (current.HasData && frame >= retryCameraAt &&
+                        (telemetry.CamCarIdx != current.CarIdx || telemetry.CamGroupNumber != cameraControl.LastLapCameraNumber))
+                        SetFinishCamera(current, frame);
+                    return;
+                }
             }
 
-            if (timeOfFinisher > DateTime.Now)
+            var scheduled = finishOrder == null ? null : finishOrder.Next(frame, telemetry);
+            if (crossedAt.HasValue && frame < crossedAt.Value + FinishHoldFrames &&
+                (scheduled == null || scheduled.ReplayFrame > crossedAt.Value + FinishHoldFrames))
                 return;
 
-            Car nextFinisher;
-
-            if (!data.Telemetry.LeaderHasFinished)
-                nextFinisher = data.Telemetry.RaceCars
-                    .OrderBy(c => c.Position)
-                    .Where(c => c.HasData)
-                    .FirstOrDefault();
-            else
-                nextFinisher = data.Telemetry.RaceCars
-                        .Where(c => c.TotalDistance > 0)
-                        .Where(c => !c.HasSeenCheckeredFlag)
-                        .Where(c => c.HasData)
-                        .Where(c => c.TrackSurface == TrackLocation.OnTrack)
-                        .OrderByDescending(c => c.DistancePercentage)
-                        .ThenBy(c => c.OfficialPostion == 0 ? int.MaxValue : c.OfficialPostion)
-                        .FirstOrDefault();
-
-            if (nextFinisher == null)
-            {
-                Trace.WriteLine("{0} Found no more finishers.".F(data.Telemetry.SessionTimeSpan), "DEBUG");
+            var next = scheduled == null ? FindUnscheduledFinisher(telemetry) : telemetry.Cars[scheduled.CarIdx];
+            if (next == null)
                 return;
-            }
 
-            Trace.WriteLine("{0} Found {1} in position {2}".F(data.Telemetry.SessionTimeSpan, nextFinisher.Details.UserName, nextFinisher.Position), "DEBUG");
-
-            timeOfFinisher = DateTime.Now;
-            lastFinisherCarIdx = nextFinisher.CarIdx;
-
-            TraceInfo.WriteLine("{0} Switching camera to {1} as they cross finishing line in position {2}", data.Telemetry.SessionTimeSpan, nextFinisher.Details.UserName, nextFinisher.Position);
-
-            cameraControl.CameraOnDriver(nextFinisher.Details.CarNumberRaw, cameraControl.LastLapCameraNumber);
+            lastFinisherCarIdx = next.CarIdx;
+            crossedAt = null;
+            TraceInfo.WriteLine("{0} Switching finish camera to {1}", telemetry.SessionTimeSpan, next.Details.UserName);
+            SetFinishCamera(next, frame);
         }
 
-        void OnlyOnce(ref bool latch, Action action)
+        Car FindUnscheduledFinisher(Telemetry telemetry)
         {
-            if (!latch)
-                action();
+            var candidates = telemetry.RaceCars.Where(car => car.CarIdx != lastFinisherCarIdx && car.HasData &&
+                !car.HasSeenCheckeredFlag && !car.HasRetired && (finishOrder == null || finishOrder.ForCar(car.CarIdx) == null));
+            if (!telemetry.LeaderHasFinished)
+                return candidates.OrderBy(car => car.Position).FirstOrDefault();
 
-            latch = true;
+            return candidates.Where(car => car.TotalDistance > 0 && car.TrackSurface == TrackLocation.OnTrack)
+                .OrderByDescending(car => car.DistancePercentage)
+                .ThenBy(car => car.OfficialPostion == 0 ? int.MaxValue : car.OfficialPostion)
+                .FirstOrDefault();
+        }
+
+        void SetFinishCamera(Car car, int frame)
+        {
+            cameraControl.CameraOnFinishingDriver(car.Details.CarNumberRaw);
+            retryCameraAt = frame + FinishOrder.FramesPerSecond / 2;
         }
 
         public string Name
