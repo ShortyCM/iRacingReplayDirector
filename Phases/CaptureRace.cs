@@ -17,6 +17,7 @@
 // along with iRacingReplayDirector.  If not, see <http://www.gnu.org/licenses/>.
 //
 
+using iRacingReplayDirector.Phases.Analysis;
 using iRacingReplayDirector.Phases.Capturing;
 using iRacingReplayDirector.Phases.Direction;
 using iRacingReplayDirector.Support;
@@ -65,8 +66,9 @@ namespace iRacingReplayDirector.Phases
             var recordPitStop = new RecordPitStop(commentaryMessages);
             var recordBroadcastData = new RecordBroadcastData(overlayData.Broadcast);
             var fastestLaps = new RecordFastestLaps(overlayData);
+            var raceFinishOrder = finishOrder ?? new FinishOrder(Enumerable.Empty<FinishCrossing>());
             var replayControl = new ReplayControl(samples.First().SessionData, incidents, removalEdits, TrackCameras,
-                overtakes == null ? null : overlayData, finishOrder);
+                overtakes == null ? null : overlayData, raceFinishOrder);
             var sessionDataCapture = new SessionDataCapture(overlayData);
             var captureLeaderBoardEveryHalfSecond = new SampleFilter(TimeSpan.FromSeconds(0.5),
                 new CaptureLeaderBoard(overlayData, commentaryMessages, removalEdits).Process);
@@ -92,7 +94,7 @@ namespace iRacingReplayDirector.Phases
                 .WithCorrectedDistances()
                 .WithFastestLaps()
                 .WithFinishingStatus()
-                .TakeUntil(3.Seconds()).Of(d => RaceCoverageComplete(d.Telemetry))
+                .TakeUntil(3.Seconds()).Of(d => RaceCoverageComplete(d.Telemetry, raceFinishOrder))
                 .TakeUntil(3.Seconds()).AfterReplayPaused();
 
             if (shortTestOnly)
@@ -157,14 +159,17 @@ namespace iRacingReplayDirector.Phases
             }
         }
 
-        bool RaceCoverageComplete(Telemetry telemetry)
+        static bool RaceCoverageComplete(Telemetry telemetry, FinishOrder raceFinishOrder)
         {
-            var frame = telemetry.ReplayFrameNum;
-            if (!telemetry.LeaderHasFinished || (finishOrder != null && frame < finishOrder.LastFrame))
+            if (telemetry.Session.SessionType != "Race")
                 return false;
 
-            return telemetry.RaceCars.All(car => car.HasSeenCheckeredFlag || car.HasRetired ||
-                car.TrackSurface != TrackLocation.OnTrack || (finishOrder != null && finishOrder.ForCar(car.CarIdx) != null));
+            raceFinishOrder.ReadFinishes(telemetry);
+            if (telemetry.SessionState == SessionState.CoolDown)
+                return true;
+
+            return telemetry.LeaderHasFinished && telemetry.RaceCars.All(car =>
+                raceFinishOrder.HasFinished(car) || (car.HasRetired && raceFinishOrder.ForCar(car.CarIdx) == null));
         }
 
         static void AltTabBackToApp()

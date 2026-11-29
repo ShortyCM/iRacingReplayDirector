@@ -81,23 +81,23 @@ namespace iRacingReplayDirector.Phases
             try
             {
                 iRacing.Replay.SetSpeed(0);
-                iRacing.Replay.MoveToEnd();
                 // ReplayFrameNumEnd counts frames remaining to the end of the tape.
+                var framesRemaining = raceStart.Telemetry.ReplayFrameNumEnd;
+                if (framesRemaining > 1)
+                    iRacing.Replay.MoveToFrame(raceStart.Telemetry.ReplayFrameNum + framesRemaining - 1);
+                else
+                    iRacing.Replay.MoveToEnd();
                 var end = ReadFinishSample(t => t.ReplayFrameNum > raceStart.Telemetry.ReplayFrameNum
-                    && t.ReplayFrameNumEnd >= 0 && t.ReplayFrameNumEnd <= 2);
+                    && t.ReplayFrameNumEnd >= 0 && t.ReplayFrameNumEnd <= 32);
                 if (end == null)
                     return null;
 
                 var race = end.SessionData.SessionInfo.Sessions.FirstOrDefault(session => session.SessionNum == raceSession);
-                if (race == null || race.ResultsPositions == null || race.ResultsLapsComplete <= 0 ||
-                    !IsPastWinningLap(end.Telemetry, raceSession, race.ResultsLapsComplete))
+                if (race == null || race.ResultsPositions == null || !IsAtRaceFinish(end.Telemetry, raceSession))
                     return null;
 
                 var results = race.ResultsPositions.Where(result => result.Position > 0).OrderBy(result => result.Position).ToArray();
-                var winner = results.FirstOrDefault(result => result.Position == 1 && result.ReasonOutId == 0);
                 var classIds = end.Telemetry.RaceCars.ToDictionary(car => (long)car.CarIdx, car => car.Details.Driver.CarClassID);
-                if (winner == null || !classIds.ContainsKey(winner.CarIdx))
-                    return null;
 
                 var podium = new HashSet<long>();
                 if (classIds.Values.Distinct().Count() > 1)
@@ -120,7 +120,7 @@ namespace iRacingReplayDirector.Phases
                     if (sample == null)
                         return null;
 
-                    if (IsPastWinningLap(sample.Telemetry, raceSession, race.ResultsLapsComplete))
+                    if (IsAtRaceFinish(sample.Telemetry, raceSession))
                         after = sample.Telemetry.ReplayFrameNum;
                     else
                         before = sample.Telemetry.ReplayFrameNum;
@@ -134,38 +134,31 @@ namespace iRacingReplayDirector.Phases
                 var samples = iRacing.GetDataFeed().SkipWhile(sample => !sample.IsConnected)
                     .TakeWhile(sample => sample.IsConnected)
                     .TakeUntil(3.Seconds()).AfterReplayPaused()
-                    .VerifyReplayFrames().WithLastSample().WithCorrectedPercentages();
+                    .VerifyReplayFrames();
                 foreach (var sample in samples)
                 {
                     token.ThrowIfCancellationRequested();
                     var telemetry = sample.Telemetry;
                     if (telemetry.SessionNum > raceSession)
                         break;
-                    if (!IsPastWinningLap(telemetry, raceSession, race.ResultsLapsComplete) || sample.LastSample == null)
+                    if (telemetry.SessionNum != raceSession)
                         continue;
 
-                    var previous = sample.LastSample.Telemetry;
-                    var completedLaps = ReadCompletedLaps(telemetry);
-                    var previousCompletedLaps = ReadCompletedLaps(previous);
+                    var atFinish = IsAtRaceFinish(telemetry, raceSession);
+                    var flags = FinishOrder.ReadCarSessionFlags(telemetry);
                     foreach (var result in results)
                     {
                         var carIdx = (int)result.CarIdx;
-                        if (!remaining.Contains(carIdx))
+                        if (!remaining.Contains(carIdx) || (!FinishOrder.HasCheckeredFlag(flags, carIdx) &&
+                            (race.ResultsOfficial != 1 || !FinishOrder.HasFinalTiming(telemetry, result))))
                             continue;
 
-                        var completedResultLap = result.LapsComplete > 0 && completedLaps != null && previousCompletedLaps != null
-                            && completedLaps[carIdx] == result.LapsComplete && previousCompletedLaps[carIdx] == result.LapsComplete - 1;
-                        var crossed = carIdx == winner.CarIdx || (telemetry.HasData(carIdx) &&
-                            (completedResultLap || (previous.HasData(carIdx) && previous.CarIdxLapDistPct[carIdx] > 0.90f
-                                && telemetry.CarIdxLapDistPct[carIdx] >= 0 && telemetry.CarIdxLapDistPct[carIdx] < 0.10f)));
-                        if (!crossed)
-                            continue;
-
-                        crossings.Add(new FinishCrossing { CarIdx = carIdx, ReplayFrame = telemetry.ReplayFrameNum,
-                            IsClassPodium = podium.Contains(carIdx) });
                         remaining.Remove(carIdx);
+                        if (atFinish)
+                            crossings.Add(new FinishCrossing { CarIdx = carIdx, ReplayFrame = telemetry.ReplayFrameNum,
+                                IsClassPodium = podium.Contains(carIdx) });
                     }
-                    if (remaining.Count == 0)
+                    if (remaining.Count == 0 || telemetry.SessionState == SessionState.CoolDown)
                         break;
                 }
 
@@ -193,16 +186,11 @@ namespace iRacingReplayDirector.Phases
             return null;
         }
 
-        private static bool IsPastWinningLap(Telemetry telemetry, int raceSession, long winningLaps)
+        private static bool IsAtRaceFinish(Telemetry telemetry, int raceSession)
         {
             return telemetry.SessionNum > raceSession ||
-                (telemetry.SessionNum == raceSession && telemetry.RaceLaps > winningLaps);
-        }
-
-        private static int[] ReadCompletedLaps(Telemetry telemetry)
-        {
-            object completedLaps;
-            return telemetry.TryGetValue("CarIdxLapCompleted", out completedLaps) ? completedLaps as int[] : null;
+                (telemetry.SessionNum == raceSession &&
+                    (telemetry.SessionState == SessionState.Checkered || telemetry.SessionState == SessionState.CoolDown));
         }
 
         private List<Overtake> AnalyseOvertakes(int raceSession)

@@ -1,6 +1,8 @@
 using iRacingSDK;
+using System;
 using System.Collections.Generic;
 using System.Linq;
+using Result = iRacingSDK.SessionData._SessionInfo._Sessions._ResultsPositions;
 
 namespace iRacingReplayDirector.Phases.Analysis
 {
@@ -17,6 +19,7 @@ namespace iRacingReplayDirector.Phases.Analysis
 
         private readonly FinishCrossing[] crossings;
         private readonly Dictionary<int, FinishCrossing> byCar;
+        private readonly HashSet<int> checkedCars = new HashSet<int>();
 
         internal FinishOrder(IEnumerable<FinishCrossing> crossings)
         {
@@ -36,13 +39,67 @@ namespace iRacingReplayDirector.Phases.Analysis
             return crossing;
         }
 
+        internal void ReadFinishes(Telemetry telemetry)
+        {
+            var flags = ReadCarSessionFlags(telemetry);
+            if (flags != null)
+                for (var carIdx = 0; carIdx < flags.Length; carIdx++)
+                    if (HasCheckeredFlag(flags, carIdx))
+                        checkedCars.Add(carIdx);
+
+            var session = telemetry.Session;
+            if (telemetry.SessionState != SessionState.Checkered || session.ResultsOfficial != 1 || session.ResultsPositions == null)
+                return;
+
+            foreach (var result in session.ResultsPositions)
+                if (result.Position > 0 && result.ReasonOutId == 0 && !checkedCars.Contains((int)result.CarIdx) &&
+                    HasFinalTiming(telemetry, result))
+                    checkedCars.Add((int)result.CarIdx);
+        }
+
+        internal static bool HasCheckeredFlag(int[] flags, int carIdx)
+        {
+            return flags != null && carIdx >= 0 && carIdx < flags.Length && flags[carIdx] != -1 &&
+                (flags[carIdx] & (int)SessionFlags.checkered) != 0;
+        }
+
+        internal static int[] ReadCarSessionFlags(Telemetry telemetry)
+        {
+            object value;
+            return telemetry.TryGetValue("CarIdxSessionFlags", out value) ? value as int[] : null;
+        }
+
+        internal static bool HasFinalTiming(Telemetry telemetry, Result result)
+        {
+            // F2 reports the final gap for a scored finisher. The winner always has a zero gap.
+            var finalLap = MatchesTiming(telemetry, "CarIdxLastLapTime", result.CarIdx, result.LastTime);
+            return result.Time <= 0 ? finalLap : MatchesTiming(telemetry, "CarIdxF2Time", result.CarIdx, result.Time) &&
+                (result.LastTime <= 0 || finalLap);
+        }
+
+        private static bool MatchesTiming(Telemetry telemetry, string field, long carIdx, double officialTime)
+        {
+            object raw;
+            if (officialTime <= 0 || !telemetry.TryGetValue(field, out raw))
+                return false;
+
+            var times = raw as float[];
+            return times != null && carIdx >= 0 && carIdx < times.Length && times[carIdx] > 0 &&
+                Math.Abs(times[carIdx] - officialTime) <= 0.001;
+        }
+
+        internal bool HasFinished(Car car)
+        {
+            return car.HasSeenCheckeredFlag || checkedCars.Contains(car.CarIdx);
+        }
+
         internal FinishCrossing Next(int frame, Telemetry telemetry)
         {
             var driverCount = telemetry.SessionData.DriverInfo.CompetingDrivers.Length;
             FinishCrossing first = null;
             foreach (var crossing in crossings)
             {
-                if (crossing.ReplayFrame <= frame || crossing.CarIdx >= driverCount || telemetry.Cars[crossing.CarIdx].HasSeenCheckeredFlag)
+                if (crossing.ReplayFrame <= frame || crossing.CarIdx >= driverCount || HasFinished(telemetry.Cars[crossing.CarIdx]))
                     continue;
 
                 if (crossing.IsClassPodium)
