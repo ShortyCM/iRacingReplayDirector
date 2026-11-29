@@ -90,7 +90,6 @@ namespace iRacingReplayDirector.Phases
                 .WithCorrectedDistances()
                 .WithFastestLaps()
                 .WithFinishingStatus()
-                .WithPitStopCounts()
                 .TakeUntil(3.Seconds()).Of(d => d.Telemetry.LeaderHasFinished && d.Telemetry.RaceCars.All(c => c.HasSeenCheckeredFlag || c.HasRetired || c.TrackSurface != TrackLocation.OnTrack))
                 .TakeUntil(3.Seconds()).AfterReplayPaused();
 
@@ -111,11 +110,11 @@ namespace iRacingReplayDirector.Phases
 
                 TraceDebug.WriteLine("Recording at time: {0}", relativeTime);
 
+                recordPitStop.Process(data, relativeTime);
                 replayControl.Process(data, relativeTime);
                 sessionDataCapture.Process(data);
                 captureLeaderBoardEveryHalfSecond.Process(data, relativeTime);
                 captureCamDriverEveryQuaterSecond.Process(data, relativeTime);
-                recordPitStop.Process(data, relativeTime);
                 recordBroadcastData.Process(data, relativeTime);
                 fastestLaps.Process(data, relativeTime);
                 removalEdits.Process(data, relativeTime);

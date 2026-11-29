@@ -20,7 +20,6 @@
 using iRacingSDK;
 using iRacingSDK.Support;
 using System;
-using System.Linq;
 
 namespace iRacingReplayDirector.Phases.Capturing
 {
@@ -28,8 +27,9 @@ namespace iRacingReplayDirector.Phases.Capturing
     {
         readonly CommentaryMessages commentaryMessages;
 
-        enum PitStopState { None, Entering, Inside, Exiting };
-        PitStopState[] pitStopState = new PitStopState[64];
+        readonly bool[] stoppedThisVisit = new bool[64];
+        readonly int?[] lastStopLap = new int?[64];
+        readonly int[] stopCounts = new int[64];
 
         public RecordPitStop(CommentaryMessages commentaryMessages)
         {
@@ -38,19 +38,27 @@ namespace iRacingReplayDirector.Phases.Capturing
 
         public void Process(DataSample data, TimeSpan relativeTime)
         {
-            foreach (var car in data.Telemetry.Cars.Where(c => !c.Details.IsPaceCar))
+            foreach (var car in data.Telemetry.RaceCars)
             {
-                if (pitStopState[car.CarIdx] == PitStopState.None && car.TrackSurface == TrackLocation.InPitStall)
-                {
-                    pitStopState[car.CarIdx] = PitStopState.Entering;
-                    var msg = "{0} has pitted".F(car.Details.UserName);
-                    TraceInfo.WriteLine("{0} {1}", data.Telemetry.SessionTimeSpan, msg);
-                    commentaryMessages.Add(msg, relativeTime);
-                }
+                var index = car.CarIdx;
+                if (car.TrackSurface == TrackLocation.OnTrack && !car.Details.IsOnPitRoad)
+                    stoppedThisVisit[index] = false;
 
-                if (pitStopState[car.CarIdx] == PitStopState.Entering && car.TrackSurface != TrackLocation.InPitStall)
-                    pitStopState[car.CarIdx] = PitStopState.None;
+                if (!car.IsInPits || stoppedThisVisit[index])
+                    continue;
+
+                stoppedThisVisit[index] = true;
+                if (lastStopLap[index] == car.Lap)
+                    continue;
+
+                lastStopLap[index] = car.Lap;
+                stopCounts[index]++;
+                var msg = "{0} has pitted".F(car.Details.UserName);
+                TraceInfo.WriteLine("{0} {1}", data.Telemetry.SessionTimeSpan, msg);
+                commentaryMessages.Add(msg, relativeTime);
             }
+
+            data.Telemetry.CarIdxPitStopCount = (int[])stopCounts.Clone();
         }
     }
 }
