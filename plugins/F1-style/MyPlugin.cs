@@ -277,7 +277,7 @@ namespace iRacingDirector.Plugin.F1Style
             var positionArea = new RectangleF(area.X, area.Y, stripeWidth - 12, area.Height);
             if (!string.IsNullOrEmpty(classLabel))
             {
-                Text(classLabel, ClassLabelFont, Color.White, new RectangleF(area.X, area.Y, 41, 10), RightText);
+                Text(classLabel, ClassLabelFont, Color.White, new RectangleF(area.X, area.Y, stripeWidth - 6, 10), RightText);
                 positionArea.Y += 5;
                 positionArea.Height -= 5;
             }
