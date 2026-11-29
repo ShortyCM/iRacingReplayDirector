@@ -358,23 +358,6 @@ namespace iRacingReplayDirector
         }
 
         [UserScopedSetting]
-        [SettingsProvider(typeof(IracingReplayDirectorProvider))]
-        [DebuggerNonUserCode]
-        [DefaultSettingValue("False")]
-        public bool NewSettings
-        {
-            get
-            {
-                return (bool)this["NewSettings"];
-            }
-            set
-            {
-                this["NewSettings"] = value;
-            }
-        }
-
-        [UserScopedSetting]
-        [SettingsProvider(typeof(IAVMSettingsProvider))]
         [DebuggerNonUserCode]
         [DefaultSettingValue("")]
         public string MainExecPath
@@ -404,23 +387,7 @@ namespace iRacingReplayDirector
             }
         }
 
-        //[UserScopedSetting]
-        //[SettingsProvider(typeof(IAVMSettingsProvider))]
-        //[DebuggerNonUserCode]
-        //public GitHubReleases.GitHubCachedReleases[] GitHubCachedReleases
-        //{
-        //    get
-        //    {
-        //        return (GitHubReleases.GitHubCachedReleases[])this["GitHubCachedReleases"];
-        //    }
-        //    set
-        //    {
-        //        this["GitHubCachedReleases"] = value;
-        //    }
-        //}
-
         [UserScopedSetting]
-        [SettingsProvider(typeof(IracingReplayDirectorProvider))]
         [DebuggerNonUserCode]
         public PluginProxySettings[] PluginStoredSettings
         {

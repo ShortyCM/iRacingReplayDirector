@@ -174,8 +174,8 @@ namespace iRacingReplayDirector
             // cb_CloseiRacingAfterRecording
             // 
             this.cb_CloseiRacingAfterRecording.AutoSize = true;
-            this.cb_CloseiRacingAfterRecording.Checked = global::iRacingReplayDirector.Properties.Settings.Default.bCloseiRacingAfterRecording;
-            this.cb_CloseiRacingAfterRecording.DataBindings.Add(new System.Windows.Forms.Binding("Checked", global::iRacingReplayDirector.Properties.Settings.Default, "bCloseiRacingAfterRecording", true, System.Windows.Forms.DataSourceUpdateMode.OnPropertyChanged));
+            this.cb_CloseiRacingAfterRecording.Checked = global::iRacingReplayDirector.Settings.Default.bCloseiRacingAfterRecording;
+            this.cb_CloseiRacingAfterRecording.DataBindings.Add(new System.Windows.Forms.Binding("Checked", global::iRacingReplayDirector.Settings.Default, "bCloseiRacingAfterRecording", true, System.Windows.Forms.DataSourceUpdateMode.OnPropertyChanged));
             this.cb_CloseiRacingAfterRecording.Location = new System.Drawing.Point(516, 29);
             this.cb_CloseiRacingAfterRecording.Name = "cb_CloseiRacingAfterRecording";
             this.cb_CloseiRacingAfterRecording.Size = new System.Drawing.Size(220, 23);
@@ -187,7 +187,7 @@ namespace iRacingReplayDirector
             // cb_ShutdownAfterEncode
             // 
             this.cb_ShutdownAfterEncode.AutoSize = true;
-            this.cb_ShutdownAfterEncode.Checked = global::iRacingReplayDirector.Properties.Settings.Default.bShutdownPCAfterEncoding;
+            this.cb_ShutdownAfterEncode.Checked = global::iRacingReplayDirector.Settings.Default.bShutdownPCAfterEncoding;
             this.cb_ShutdownAfterEncode.Location = new System.Drawing.Point(516, 58);
             this.cb_ShutdownAfterEncode.Name = "cb_ShutdownAfterEncode";
             this.cb_ShutdownAfterEncode.Size = new System.Drawing.Size(210, 23);
@@ -199,8 +199,8 @@ namespace iRacingReplayDirector
             // cb_EncodeVideoAfterCapture
             // 
             this.cb_EncodeVideoAfterCapture.AutoSize = true;
-            this.cb_EncodeVideoAfterCapture.Checked = global::iRacingReplayDirector.Properties.Settings.Default.bEncodeVideoAfterCapture;
-            this.cb_EncodeVideoAfterCapture.DataBindings.Add(new System.Windows.Forms.Binding("Checked", global::iRacingReplayDirector.Properties.Settings.Default, "bEncodeVideoAfterCapture", true, System.Windows.Forms.DataSourceUpdateMode.OnPropertyChanged));
+            this.cb_EncodeVideoAfterCapture.Checked = global::iRacingReplayDirector.Settings.Default.bEncodeVideoAfterCapture;
+            this.cb_EncodeVideoAfterCapture.DataBindings.Add(new System.Windows.Forms.Binding("Checked", global::iRacingReplayDirector.Settings.Default, "bEncodeVideoAfterCapture", true, System.Windows.Forms.DataSourceUpdateMode.OnPropertyChanged));
             this.cb_EncodeVideoAfterCapture.Location = new System.Drawing.Point(300, 29);
             this.cb_EncodeVideoAfterCapture.Name = "cb_EncodeVideoAfterCapture";
             this.cb_EncodeVideoAfterCapture.Size = new System.Drawing.Size(207, 23);
@@ -235,8 +235,8 @@ namespace iRacingReplayDirector
             // cb_ShortTestOnly
             // 
             this.cb_ShortTestOnly.AutoSize = true;
-            this.cb_ShortTestOnly.Checked = global::iRacingReplayDirector.Properties.Settings.Default.bShortTestOnly;
-            this.cb_ShortTestOnly.DataBindings.Add(new System.Windows.Forms.Binding("Checked", global::iRacingReplayDirector.Properties.Settings.Default, "bShortTestOnly", true, System.Windows.Forms.DataSourceUpdateMode.OnPropertyChanged));
+            this.cb_ShortTestOnly.Checked = global::iRacingReplayDirector.Settings.Default.bShortTestOnly;
+            this.cb_ShortTestOnly.DataBindings.Add(new System.Windows.Forms.Binding("Checked", global::iRacingReplayDirector.Settings.Default, "bShortTestOnly", true, System.Windows.Forms.DataSourceUpdateMode.OnPropertyChanged));
             this.cb_ShortTestOnly.Location = new System.Drawing.Point(174, 29);
             this.cb_ShortTestOnly.Name = "cb_ShortTestOnly";
             this.cb_ShortTestOnly.Size = new System.Drawing.Size(126, 23);
@@ -386,8 +386,8 @@ namespace iRacingReplayDirector
             // 
             this.cb_HighLightVideoOnly.AutoSize = true;
             this.cb_HighLightVideoOnly.CheckAlign = System.Drawing.ContentAlignment.MiddleRight;
-            this.cb_HighLightVideoOnly.Checked = global::iRacingReplayDirector.Properties.Settings.Default.bHighLightVideoOnly;
-            this.cb_HighLightVideoOnly.DataBindings.Add(new System.Windows.Forms.Binding("Checked", global::iRacingReplayDirector.Properties.Settings.Default, "bHighLightVideoOnly", true, System.Windows.Forms.DataSourceUpdateMode.OnPropertyChanged));
+            this.cb_HighLightVideoOnly.Checked = global::iRacingReplayDirector.Settings.Default.bHighLightVideoOnly;
+            this.cb_HighLightVideoOnly.DataBindings.Add(new System.Windows.Forms.Binding("Checked", global::iRacingReplayDirector.Settings.Default, "bHighLightVideoOnly", true, System.Windows.Forms.DataSourceUpdateMode.OnPropertyChanged));
             this.cb_HighLightVideoOnly.Location = new System.Drawing.Point(429, 55);
             this.cb_HighLightVideoOnly.Name = "cb_HighLightVideoOnly";
             this.cb_HighLightVideoOnly.Size = new System.Drawing.Size(162, 23);

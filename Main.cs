@@ -180,17 +180,17 @@ namespace iRacingReplayDirector
             workingFolderTextBox.Text = Settings.Default.WorkingFolder;
 
             //Assign applications stored in Project-Settings
-            cb_ShutdownAfterEncode.Checked = Properties.Settings.Default.bShutdownPCAfterEncoding;
-            cb_CloseiRacingAfterRecording.Checked = Properties.Settings.Default.bCloseiRacingAfterRecording;
-            cb_EncodeVideoAfterCapture.Checked = Properties.Settings.Default.bEncodeVideoAfterCapture;
-            cb_ShortTestOnly.Checked = Properties.Settings.Default.bShortTestOnly;
-            cb_ScanOvertakes.Checked = Properties.Settings.Default.bScanOvertakes;
+            cb_ShutdownAfterEncode.Checked = Settings.Default.bShutdownPCAfterEncoding;
+            cb_CloseiRacingAfterRecording.Checked = Settings.Default.bCloseiRacingAfterRecording;
+            cb_EncodeVideoAfterCapture.Checked = Settings.Default.bEncodeVideoAfterCapture;
+            cb_ShortTestOnly.Checked = Settings.Default.bShortTestOnly;
+            cb_ScanOvertakes.Checked = Settings.Default.bScanOvertakes;
             cb_ScanOvertakes.CheckedChanged += (control, args) =>
             {
-                Properties.Settings.Default.bScanOvertakes = cb_ScanOvertakes.Checked;
-                Properties.Settings.Default.Save();
+                Settings.Default.bScanOvertakes = cb_ScanOvertakes.Checked;
+                Settings.Default.Save();
             };
-            cb_HighLightVideoOnly.Checked = Properties.Settings.Default.bHighLightVideoOnly;
+            cb_HighLightVideoOnly.Checked = Settings.Default.bHighLightVideoOnly;
 
 
 
@@ -246,12 +246,12 @@ namespace iRacingReplayDirector
 
         private void Main_FormClosing(object sender, FormClosingEventArgs e)
         {
-            Properties.Settings.Default.bShutdownPCAfterEncoding = cb_ShutdownAfterEncode.Checked;
-            Properties.Settings.Default.bCloseiRacingAfterRecording = cb_CloseiRacingAfterRecording.Checked;
-            Properties.Settings.Default.bEncodeVideoAfterCapture = cb_EncodeVideoAfterCapture.Checked;
-            Properties.Settings.Default.bShortTestOnly = cb_ShortTestOnly.Checked;
-            Properties.Settings.Default.bHighLightVideoOnly = cb_HighLightVideoOnly.Checked;
-            Properties.Settings.Default.Save();
+            Settings.Default.bShutdownPCAfterEncoding = cb_ShutdownAfterEncode.Checked;
+            Settings.Default.bCloseiRacingAfterRecording = cb_CloseiRacingAfterRecording.Checked;
+            Settings.Default.bEncodeVideoAfterCapture = cb_EncodeVideoAfterCapture.Checked;
+            Settings.Default.bShortTestOnly = cb_ShortTestOnly.Checked;
+            Settings.Default.bHighLightVideoOnly = cb_HighLightVideoOnly.Checked;
+            Settings.Default.Save();
 
             if (logMessagges != null && logMessagges.Visible)
                 WindowPlacement.Save(logMessagges);
@@ -262,8 +262,7 @@ namespace iRacingReplayDirector
             var StringBuilder1 = new StringBuilder(string.Empty);
             try
             {
-                var config = System.Configuration.ConfigurationManager.OpenExeConfiguration(System.Configuration.ConfigurationUserLevel.PerUserRoamingAndLocal);
-                TraceDebug.WriteLine("Local user config path: {0}", config.FilePath);
+                TraceDebug.WriteLine("User settings path: {0}", IracingReplayDirectorProvider.SettingsPath);
                 TraceDebug.WriteLine("Application Version: {0}", AboutBox1.AssemblyVersion);
 
                 TraceDebug.WriteLine(Environment.Is64BitOperatingSystem ? "OS: 64x" : "OS: 32x");
@@ -618,7 +617,7 @@ namespace iRacingReplayDirector
 
         private void cb_ShutdownPCAfterEncoding_Changed(object sender, EventArgs e)
         {
-            //Properties.Settings.Default.Save();
+            //Settings.Default.Save();
         }
 
 

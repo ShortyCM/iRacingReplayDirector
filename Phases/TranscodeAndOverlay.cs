@@ -120,7 +120,6 @@ namespace iRacingReplayDirector.Phases
         public TranscodeAndOverlayArguments(string gameDataFile, OutputOptions output, string destFile, bool highlights, Action<long, long> progressReporter, Func<bool> isAborted, LogRepeater logRepeater, string pluginName)
         {
             //Constructed in subdomain
-            Program.MakePortable(Settings.Default);
 
             this.gameDataFile = gameDataFile;
             this.output = output;

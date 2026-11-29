@@ -16,10 +16,55 @@
 // You should have received a copy of the GNU General Public License
 // along with iRacingReplayDirector.  If not, see <http://www.gnu.org/licenses/>.
 
+using System.Configuration;
+
 namespace iRacingReplayDirector
 {
+    [SettingsProvider(typeof(IracingReplayDirectorProvider))]
     public partial class Settings
     {
+        [UserScopedSetting, DefaultSettingValue("False")]
+        public bool bShutdownPCAfterEncoding
+        {
+            get { return (bool)this["bShutdownPCAfterEncoding"]; }
+            set { this["bShutdownPCAfterEncoding"] = value; }
+        }
+
+        [UserScopedSetting, DefaultSettingValue("False")]
+        public bool bCloseiRacingAfterRecording
+        {
+            get { return (bool)this["bCloseiRacingAfterRecording"]; }
+            set { this["bCloseiRacingAfterRecording"] = value; }
+        }
+
+        [UserScopedSetting, DefaultSettingValue("True")]
+        public bool bEncodeVideoAfterCapture
+        {
+            get { return (bool)this["bEncodeVideoAfterCapture"]; }
+            set { this["bEncodeVideoAfterCapture"] = value; }
+        }
+
+        [UserScopedSetting, DefaultSettingValue("False")]
+        public bool bShortTestOnly
+        {
+            get { return (bool)this["bShortTestOnly"]; }
+            set { this["bShortTestOnly"] = value; }
+        }
+
+        [UserScopedSetting, DefaultSettingValue("False")]
+        public bool bScanOvertakes
+        {
+            get { return (bool)this["bScanOvertakes"]; }
+            set { this["bScanOvertakes"] = value; }
+        }
+
+        [UserScopedSetting, DefaultSettingValue("False")]
+        public bool bHighLightVideoOnly
+        {
+            get { return (bool)this["bHighLightVideoOnly"]; }
+            set { this["bHighLightVideoOnly"] = value; }
+        }
+
         [System.Configuration.UserScopedSetting, System.Configuration.DefaultSettingValue("")]
         public string FfmpegOutputOptions
         {

@@ -18,10 +18,7 @@
 
 using iRacingSDK.Support;
 using System;
-using System.Collections.Generic;
-using System.Configuration;
 using System.Diagnostics;
-using System.Linq;
 using System.Windows.Forms;
 
 namespace iRacingReplayDirector
@@ -31,12 +28,6 @@ namespace iRacingReplayDirector
         [STAThread]
         static void Main()
         {
-            if (!Settings.Default.NewSettings)
-                CopyFromOldSettings(Settings.Default);
-            else
-                MakePortable(Settings.Default);
-
-
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             Application.ThreadException += Application_ThreadException;
@@ -55,38 +46,6 @@ namespace iRacingReplayDirector
             //    Application.Run(new Main());
 
             Application.Run(new Main());
-        }
-
-        internal static void MakePortable(Settings settings)
-        {
-            var pp = settings.Providers.OfType<IracingReplayDirectorProvider>().First();
-
-            foreach (SettingsProperty p in settings.Properties)
-                if (p.Provider.GetType() != typeof(IAVMSettingsProvider))
-                    p.Provider = pp;
-            settings.Reload();
-        }
-
-        private static void CopyFromOldSettings(Settings settings)
-        {
-            var pp = settings.Providers.OfType<IracingReplayDirectorProvider>().First();
-
-            var currentValues = new Dictionary<string, object>();
-
-            foreach (SettingsProperty p in settings.Properties)
-            {
-                currentValues[p.Name] = settings[p.Name];
-                TraceDebug.WriteLine("Capturing settings -- {0}: {1}", p.Name, currentValues[p.Name]);
-                p.Provider = pp;
-            }
-            settings.Reload();
-
-            foreach (var kv in currentValues)
-            {
-                settings[kv.Key] = kv.Value;
-            }
-            settings.NewSettings = true;
-            settings.Save();
         }
 
         static void CurrentDomain_UnhandledException(object sender, UnhandledExceptionEventArgs e)
