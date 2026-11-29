@@ -184,6 +184,8 @@ namespace iRacingReplayDirector
                     }
                     if (isVideo && pixelFormat.Items.Contains(currentPixelFormat))
                         pixelFormat.SelectedItem = currentPixelFormat;
+                    if (preset.Items.Count != 0)
+                        preset.SelectedIndex = 0;
                     if (current.Options != null)
                     {
                         string savedPreset;
@@ -249,7 +251,7 @@ namespace iRacingReplayDirector
                 {
                     preset.Items.Add("Encoder default");
                     preset.Items.AddRange(X264AndX265Presets);
-                    preset.SelectedIndex = 0;
+                    preset.SelectedItem = selected.Name == "libx265" ? OutputOptions.DefaultX265Preset : "Encoder default";
                     presetLabel.Visible = preset.Visible = true;
                 }
                 option.Items.AddRange(capabilities.Options.Keys.Where(name => preset.Items.Count == 0 || name != "preset")

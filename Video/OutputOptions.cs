@@ -11,6 +11,7 @@ namespace iRacingReplayDirector.Video
     {
         internal static readonly string[] Containers = { "mp4", "mkv", "mov", "webm", "avi", "ts", "ogv", "flv", "nut", "mxf", "wmv", "asf", "3gp", "dv", "gif" };
         internal const int DefaultX265Crf = 17;
+        internal const string DefaultX265Preset = "medium";
         internal const int DefaultAacBitrate = 224;
 
         public string Container = "mkv";
@@ -34,7 +35,9 @@ namespace iRacingReplayDirector.Video
                 }
                 catch (JsonException) { }
             }
-            return new OutputOptions();
+            var defaults = new OutputOptions();
+            defaults.Video.Options.Add("preset", DefaultX265Preset);
+            return defaults;
         }
 
         internal void Save()

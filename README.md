@@ -28,7 +28,8 @@ and select video and audio encoders from the installed FFmpeg build. Set a bitra
 or choose CRF, CQ, QP, or VBR quality when the encoder supports it. You can also
 set encoder-specific options such as the x264 or x265 preset, adjust pixel format,
 colour matrix and range, and choose the audio sample rate and channel count. The
-default is Matroska (.mkv) with x265 at CRF 17 and AAC at 224 kb/s.
+default is Matroska (.mkv) with x265 at CRF 17 using the medium preset and
+AAC at 224 kb/s.
 
 Choose a container that supports both encoders. Hardware encoders also need
 compatible hardware and drivers.
