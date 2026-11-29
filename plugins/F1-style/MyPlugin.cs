@@ -22,6 +22,13 @@ namespace iRacingDirector.Plugin.F1Style
         public BroadcastData Broadcast;
         public string ClassLabels;
 
+        private static readonly Dictionary<long, (long Id, string Label)[]> SeriesClasses =
+            new Dictionary<long, (long Id, string Label)[]>
+            {
+                { 285, new (long, string)[] { (84, "GTP"), (83, "GTO") } },
+                { 539, new (long, string)[] { (4029, "GTP"), (2523, "LMP2"), (4011, "GT3") } }
+            };
+
         private static readonly Color Black = Color.FromArgb(242, 8, 8, 8);
         private static readonly Color Dark = Color.FromArgb(238, 26, 26, 26);
         private static readonly Color Grey = Color.FromArgb(238, 49, 49, 49);
@@ -64,11 +71,21 @@ namespace iRacingDirector.Plugin.F1Style
 
             currentEvent = EventData;
             seriesLogo?.Dispose();
-            seriesLogo = LoadSeriesLogo(EventData.WeekendInfo.SeriesID);
+            var seriesId = EventData.WeekendInfo.SeriesID;
+            seriesLogo = LoadSeriesLogo(seriesId);
+            (long Id, string Label)[] seriesClasses;
+            if (!SeriesClasses.TryGetValue(seriesId, out seriesClasses))
+                seriesClasses = Array.Empty<(long, string)>();
+
             var entries = EventData.CompetingDrivers.Where(d => !d.IsPaceCar && d.IsSpectator == 0);
             drivers = entries.GroupBy(d => d.CarIdx).ToDictionary(d => d.Key, d => d.First());
             var groups = drivers.Values.GroupBy(d => d.CarClassID).ToArray();
-            classOrder = groups.OrderByDescending(group => group.Max(d => d.CarClassRelSpeed))
+            classOrder = groups.OrderBy(group =>
+                {
+                    var index = Array.FindIndex(seriesClasses, entry => entry.Id == group.Key);
+                    return index >= 0 ? index : int.MaxValue;
+                })
+                .ThenByDescending(group => group.Max(d => d.CarClassRelSpeed))
                 .ThenBy(group => group.Key).Select(group => group.Key).ToArray();
             multiclass = groups.Length > 1 || EventData.WeekendInfo.NumCarClasses > 1;
             var overrides = new Dictionary<long, string>();
@@ -84,7 +101,8 @@ namespace iRacingDirector.Plugin.F1Style
             foreach (var group in groups)
             {
                 var colour = group.Select(d => d.CarClassColor).FirstOrDefault(value => !string.IsNullOrWhiteSpace(value));
-                var name = group.Select(d => d.CarClassShortName).FirstOrDefault(value => !string.IsNullOrWhiteSpace(value));
+                var name = seriesClasses.FirstOrDefault(entry => entry.Id == group.Key).Label
+                    ?? group.Select(d => d.CarClassShortName).FirstOrDefault(value => !string.IsNullOrWhiteSpace(value));
                 // These car-model labels come from the supplied Kamel GT iRTVO setup.
                 if (name == null && group.All(d => d.CarID == 76))
                     name = "GTO";
