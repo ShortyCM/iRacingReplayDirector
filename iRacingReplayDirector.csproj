@@ -65,6 +65,7 @@
   </PropertyGroup>
   <PropertyGroup>
     <ApplicationManifest>Properties\app.manifest</ApplicationManifest>
+    <ApplicationIcon>Properties\ReplayDirector.ico</ApplicationIcon>
   </PropertyGroup>
   <PropertyGroup>
     <AssemblyName>iRacingReplayDirector</AssemblyName>
@@ -253,6 +254,7 @@
     <None Include="iRacingReplayDirector_TemporaryKey.pfx" />
     <None Include="LICENSE.txt" />
     <None Include="Properties\app.manifest" />
+    <None Include="Properties\ReplayDirector.ico" />
     <None Include="README.md" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />

@@ -19,6 +19,7 @@
 using iRacingSDK.Support;
 using System;
 using System.Diagnostics;
+using System.Drawing;
 using System.Windows.Forms;
 
 namespace iRacingReplayDirector
@@ -45,7 +46,8 @@ namespace iRacingReplayDirector
             //else
             //    Application.Run(new Main());
 
-            Application.Run(new Main());
+            using (var icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath))
+                Application.Run(new Main { Icon = icon });
         }
 
         static void CurrentDomain_UnhandledException(object sender, UnhandledExceptionEventArgs e)
