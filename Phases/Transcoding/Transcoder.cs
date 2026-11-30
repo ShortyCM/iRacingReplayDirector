@@ -47,6 +47,7 @@ namespace iRacingReplayDirector.Phases.Transcoding
             internal double Start;
             internal long Frames;
             internal long TailHoldFrames;
+            internal long RaceFrameOffset;
             internal bool FadeIn;
             internal bool FadeOut;
             internal long TotalFrames { get { return Frames + TailHoldFrames; } }
@@ -106,7 +107,7 @@ namespace iRacingReplayDirector.Phases.Transcoding
             var frameRate = main.Media.FrameRate;
             ResultsTiming results = null;
             var segments = highlights
-                ? PlanHighlights(recordings, data.RaceEvents, frameRate, qualifyingDuration, resultsStart, resultsDuration, out results)
+                ? PlanHighlights(recordings, data, frameRate, qualifyingDuration, resultsStart, resultsDuration, out results)
                 : recordings.Select(recording => FullSegment(recording, frameRate, qualifyingDuration)).ToArray();
             if (!highlights)
             {
@@ -115,15 +116,7 @@ namespace iRacingReplayDirector.Phases.Transcoding
                 firstRaceSegment.FadeIn = true;
                 lastRaceSegment.FadeOut = true;
 
-                if (resultsDuration > 0)
-                {
-                    results = new ResultsTiming
-                    {
-                        StartFrame = FindResultsStartFrame(segments, resultsStart.Value, frameRate),
-                        Frames = (long)Math.Round(resultsDuration * frameRate)
-                    };
-                    lastRaceSegment.TailHoldFrames = Math.Max(0, results.StartFrame + results.Frames - segments.Sum(segment => segment.Frames));
-                }
+                results = ScheduleResults(segments, resultsStart, resultsDuration, frameRate);
             }
 
             destination = Path.GetFullPath(destination);
@@ -133,7 +126,7 @@ namespace iRacingReplayDirector.Phases.Transcoding
             Encode(segments, main.Media, destination, output, overlay, results, isAborted, progress);
         }
 
-        private static Segment[] PlanHighlights(List<Recording> recordings, IEnumerable<OverlayData.RaceEvent> raceEvents,
+        private static Segment[] PlanHighlights(List<Recording> recordings, OverlayData data,
             double frameRate, double qualifyingDuration, double? resultsStart, double resultsDuration, out ResultsTiming results)
         {
             var segments = recordings.Where(recording => recording.File.isIntroVideo)
@@ -146,22 +139,38 @@ namespace iRacingReplayDirector.Phases.Transcoding
                         (long)Math.Round((recording.RaceTime + recording.Media.Duration) * frameRate))
                 }).ToArray();
 
+            var available = sources.Select(source => source.Frames).Where(range => range.Length > 0).ToArray();
+            if (available.Length == 0)
+                throw new InvalidOperationException("The highlight edit has no race footage.");
+
+            var finishFrame = FinishStartFrame(data, available, frameRate);
+            if (resultsDuration > 0)
+                finishFrame = Math.Max(available[0].Start, Math.Min(finishFrame, (long)Math.Floor(resultsStart.Value * frameRate)));
+
+            var finish = sources.Where(source => source.Frames.End > finishFrame && source.Frames.Length > 0)
+                .Select(source =>
+                {
+                    var start = Math.Max(finishFrame, source.Frames.Start);
+                    return new Segment { Recording = source.Recording, Start = (start - source.Frames.Start) / frameRate,
+                        Frames = source.Frames.End - start };
+                }).ToArray();
+            finish.Last().FadeOut = true;
+            results = ScheduleResults(finish, resultsStart, resultsDuration, frameRate);
+
             var target = Settings.Default.HighlightVideoTargetDuration;
             var targetFrames = (long)Math.Floor(target.TotalSeconds * frameRate);
-            var resultsFrames = (long)Math.Round(resultsDuration * frameRate);
-            var resultsSourceFrame = resultsFrames > 0 ? (long)Math.Ceiling(resultsStart.Value * frameRate) : long.MaxValue;
-            var available = sources.Select(source => new FrameRange(source.Frames.Start, Math.Min(source.Frames.End, resultsSourceFrame)))
-                .Where(range => range.Length > 0).ToArray();
-            var bookendFrames = segments.Sum(segment => segment.Frames) + resultsFrames;
-            var raceBudget = targetFrames - bookendFrames;
-            if (raceBudget < (available.Length > 0 ? 1 : 0))
+            var requiredFrames = segments.Sum(segment => segment.Frames) + finish.Sum(segment => segment.TotalFrames);
+            var raceBudget = targetFrames - requiredFrames;
+            if (raceBudget < 0)
             {
-                var minimum = TimeSpan.FromSeconds(Math.Ceiling((bookendFrames + 1) / frameRate));
-                throw new InvalidOperationException("The highlight duration is too short for the qualifying and results pages. "
+                var minimum = TimeSpan.FromSeconds(Math.Ceiling(requiredFrames / frameRate));
+                throw new InvalidOperationException("The highlight duration is too short for qualifying and the complete race finish. "
                     + "Choose at least " + minimum + ".");
             }
 
-            var clips = RaceHighlightEdits.Select(raceEvents, available, raceBudget, frameRate);
+            var beforeFinish = available.Select(range => new FrameRange(range.Start, Math.Min(range.End, finishFrame)))
+                .Where(range => range.Length > 0).ToArray();
+            var clips = RaceHighlightEdits.Select(data.RaceEvents, beforeFinish, raceBudget, frameRate);
             foreach (var clip in clips)
             {
                 foreach (var source in sources)
@@ -170,35 +179,46 @@ namespace iRacingReplayDirector.Phases.Transcoding
                     var end = Math.Min(clip.End, source.Frames.End);
                     if (end > start)
                         segments.Add(new Segment { Recording = source.Recording, Start = (start - source.Frames.Start) / frameRate,
-                            Frames = end - start, FadeIn = true, FadeOut = true });
+                            Frames = end - start, FadeIn = true, FadeOut = end != finishFrame });
                 }
             }
 
-            results = null;
-            if (resultsFrames > 0)
-            {
-                results = new ResultsTiming { StartFrame = segments.Sum(segment => segment.Frames), Frames = resultsFrames };
-                var remaining = resultsFrames;
-                foreach (var source in sources)
-                {
-                    var start = Math.Max(resultsSourceFrame, source.Frames.Start);
-                    var frames = Math.Min(source.Frames.End - start, remaining);
-                    if (frames <= 0)
-                        continue;
+            if (results != null)
+                results.StartFrame += segments.Sum(segment => segment.Frames);
 
-                    segments.Add(new Segment { Recording = source.Recording, Start = (start - source.Frames.Start) / frameRate,
-                        Frames = frames });
-                    remaining -= frames;
-                }
-                if (remaining > 0 && segments.Count > 0)
-                    segments[segments.Count - 1].TailHoldFrames = remaining;
-            }
-
-            if (!segments.Any(segment => !segment.Recording.File.isIntroVideo))
-                throw new InvalidOperationException("The highlight edit has no race footage.");
+            var raceFrameOffset = beforeFinish.Sum(range => range.Length) - clips.Sum(clip => clip.Length);
+            foreach (var segment in finish)
+                segment.RaceFrameOffset = raceFrameOffset;
+            segments.AddRange(finish);
             TraceInfo.WriteLine("Highlight duration target {0}, planned output {1}.", target,
                 TimeSpan.FromSeconds(segments.Sum(segment => segment.TotalFrames) / frameRate));
             return segments.ToArray();
+        }
+
+        private static long FinishStartFrame(OverlayData data, FrameRange[] available, double frameRate)
+        {
+            var raceEnd = available[available.Length - 1].End;
+            var results = data.LeaderBoards.FindIndex(board => board.RacePosition == "Results" || board.LapCounter == "Results");
+            var lastLap = data.RaceEvents.FirstOrDefault(entry => entry.Interest == InterestState.LastLap && entry.EndTime > entry.StartTime);
+            // The preceding leaderboard sample includes the winner's approach to the line.
+            var start = results >= 0 ? data.LeaderBoards[Math.Max(0, results - 1)].StartTime
+                : lastLap != null ? lastLap.StartTime : raceEnd / frameRate - 30;
+            return Math.Max(available[0].Start, Math.Min(raceEnd - 1, (long)Math.Floor(start * frameRate)));
+        }
+
+        private static ResultsTiming ScheduleResults(Segment[] segments, double? resultsStart, double duration, double frameRate)
+        {
+            if (duration <= 0 || !resultsStart.HasValue)
+                return null;
+
+            var results = new ResultsTiming
+            {
+                StartFrame = FindResultsStartFrame(segments, resultsStart.Value, frameRate),
+                Frames = (long)Math.Round(duration * frameRate)
+            };
+            segments.Last(segment => !segment.Recording.File.isIntroVideo).TailHoldFrames =
+                Math.Max(0, results.StartFrame + results.Frames - segments.Sum(segment => segment.Frames));
+            return results;
         }
 
         private static long FindResultsStartFrame(Segment[] segments, double resultsStart, double frameRate)
@@ -416,7 +436,7 @@ namespace iRacingReplayDirector.Phases.Transcoding
                             if (recording.File.isIntroVideo)
                                 renderer.Intro(graphics, Ticks(segment.Frames / frameRate), Ticks(timestamp));
                             else
-                                DrawRaceOverlay(renderer, graphics, timestamp, outputFrame, raceFrame++, frameRate, results,
+                                DrawRaceOverlay(renderer, graphics, timestamp, outputFrame, raceFrame++ + segment.RaceFrameOffset, frameRate, results,
                                     frame < segment.Frames);
                         }
                         var pixels = bitmap.LockBits(bounds, ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);

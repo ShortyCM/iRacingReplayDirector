@@ -58,16 +58,12 @@ namespace iRacingReplayDirector.Phases.Transcoding
                     Frame(firstLap.EndTime, frameRate));
             Retain(opening, available, selected, ref budget);
 
-            var lastLap = events.FirstOrDefault(entry => entry.Interest == InterestState.LastLap
-                && Frame(entry.StartTime, frameRate) < available[available.Length - 1].End);
             var raceEnd = available[available.Length - 1].End;
-            var finishStart = lastLap == null ? raceEnd - bookend : Frame(lastLap.StartTime, frameRate);
+            var lastLap = events.FirstOrDefault(entry => entry.Interest == InterestState.LastLap &&
+                Frame(entry.StartTime, frameRate) < raceEnd && Frame(entry.EndTime, frameRate) >= raceEnd);
             if (lastLap != null)
-            {
-                var expectedFinish = Frame(lastLap.StartTime + Settings.Default.FollowLeaderBeforeRaceEndPeriod.TotalSeconds, frameRate);
-                finishStart = Math.Min(raceEnd - bookend, Math.Max(finishStart, expectedFinish - bookend / 2));
-            }
-            Retain(new FrameRange(finishStart, finishStart + bookend), available, selected, ref budget);
+                Retain(new FrameRange(Math.Max(Frame(lastLap.StartTime, frameRate), raceEnd - budget), raceEnd),
+                    available, selected, ref budget);
 
             foreach (var entry in events.Where(IsRaceAction).OrderBy(Priority).ThenBy(entry => entry.Position))
             {
