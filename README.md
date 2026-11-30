@@ -54,8 +54,9 @@ rows and ends with the last-place driver, overlapping the previous page when
 needed. IMSA Vintage (series 285) uses GTP, then GTO. IMSA Fixed (series 539)
 uses GTP, LMP2, then GT3.
 Other classes are ordered by the SDK's relative speed value, breaking ties by
-class ID. Four or more classes use the overall leaderboard with the camera car
-in the last row when it falls outside the top 20.
+class ID. With four or more classes, the leaderboard pins the top 10 overall
+and pages through the remaining drivers in rows 11–20, using overall positions
+and retaining class labels and colours.
 
 Qualifying shows 10 drivers per page for 10 seconds. A final page with up to
 five drivers gets 5 seconds when it follows another page.

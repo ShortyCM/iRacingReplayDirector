@@ -16,6 +16,9 @@ namespace iRacingDirector.Plugin.F1Style
         private const int LeaderboardRows = 20;
         private const long LeaderboardPageDuration = 10 * TimeSpan.TicksPerSecond;
 
+        private bool UsesOverallLeaderboard =>
+            !multiclass || classOrder.Length > 3 || EventData.WeekendInfo.NumCarClasses > 3;
+
         private sealed class Standing
         {
             public Driver Driver;
@@ -80,7 +83,7 @@ namespace iRacingDirector.Plugin.F1Style
         {
             var rows = new Standing[Math.Min(standings.Length, LeaderboardRows)];
             var page = Math.Max(0, elapsed) / LeaderboardPageDuration;
-            if (!multiclass)
+            if (UsesOverallLeaderboard)
             {
                 FillLeaderboardSection(standings, rows, 0, rows.Length, 10, page);
             }
@@ -160,7 +163,7 @@ namespace iRacingDirector.Plugin.F1Style
                     continue;
 
                 var driver = standing.Driver;
-                var position = multiclass ? standing.ClassPosition : driver.Position.Value;
+                var position = UsesOverallLeaderboard ? driver.Position.Value : standing.ClassPosition;
                 var row = new RectangleF(0, firstDriverRow + i * 25, width, 24);
                 var background = standing == focused ? Color.FromArgb(242, 64, 64, 64) : i % 2 == 0 ? Dark : Grey;
                 DriverRow(row, position, Accent(driver.DriverDetails, driver.Position.Value), background, 42,
