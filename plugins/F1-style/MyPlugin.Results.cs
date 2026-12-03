@@ -26,6 +26,13 @@ namespace iRacingDirector.Plugin.F1Style
             if (results.Length == 0)
                 return;
 
+            var orderedResults = results;
+            if (qualifying && multiclass)
+            {
+                var resultsByClass = results.ToLookup(result => DriverAt(result.CarIdx).CarClassID);
+                orderedResults = classOrder.SelectMany(classId => resultsByClass[classId]).ToArray();
+            }
+
             var pageSize = FlashCardPagingCalculator.ResultsDriversPerPage;
             var pageCount = FlashCardPagingCalculator.GetResultsPageCount(results.Length);
             var page = FlashCardPagingCalculator.GetResultsPageNumber(results.Length, timestamp);
@@ -39,7 +46,7 @@ namespace iRacingDirector.Plugin.F1Style
                 if (pageCount > 1)
                     Text((page + 1) + " / " + pageCount, Regular, Muted, new RectangleF(866, 174, 119, 32), RightText);
 
-                var entries = results.Skip(page * pageSize).Take(pageSize).ToArray();
+                var entries = orderedResults.Skip(page * pageSize).Take(pageSize).ToArray();
                 for (var i = 0; i < entries.Length; i++)
                 {
                     var result = entries[i];
@@ -52,7 +59,7 @@ namespace iRacingDirector.Plugin.F1Style
                     if (multiclass)
                     {
                         var label = ClassLabel(driver);
-                        if (result.ClassPosition >= 0)
+                        if (!qualifying && result.ClassPosition >= 0)
                             label += "  " + (result.ClassPosition + 1).ToString(CultureInfo.InvariantCulture);
                         Text(label, Regular, Muted, new RectangleF(687, row.Y, 139, row.Height));
                     }
