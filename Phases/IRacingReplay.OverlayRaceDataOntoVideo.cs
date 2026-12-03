@@ -48,7 +48,7 @@ namespace iRacingReplayDirector.Phases
                 if (!highlightOnly)
                 {
                     TranscodeAndOverlayMarshaled.Apply("Full", gameDataFile, outputOptions,
-                        Path.ChangeExtension(gameDataFile, outputOptions.Container), false,
+                        Path.ChangeExtension(gameDataFile, ".full." + outputOptions.Container), false,
                         (time, duration) => progress(time, duration * 2), token);
                 }
                 token.ThrowIfCancellationRequested();
