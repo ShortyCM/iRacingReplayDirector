@@ -30,7 +30,7 @@ namespace iRacingReplayDirector.Video
     {
         public sealed class VideoDetails
         {
-            public int BitRate { get; internal set; }
+            public double BitRate { get; internal set; }
             public Size FrameSize { get; internal set; }
             public double FrameRate { get; internal set; }
             public int AudioSamplesPerSecond { get; internal set; }
@@ -83,6 +83,16 @@ namespace iRacingReplayDirector.Video
             if (duration <= 0 || double.IsInfinity(duration))
                 throw new InvalidOperationException("FFprobe could not determine the duration of " + videoFileName);
 
+            var videoBitRate = StreamBitRate(video);
+            if (videoBitRate <= 0 && format != null)
+            {
+                var otherMediaRates = streams.Where(stream => stream != video &&
+                    ((string)stream["codec_type"] == "audio" || (string)stream["codec_type"] == "video"))
+                    .Select(StreamBitRate).ToArray();
+                if (otherMediaRates.All(bitRate => bitRate > 0))
+                    videoBitRate = Math.Max(0, Number(format["bit_rate"]) - otherMediaRates.Sum());
+            }
+
             var layout = audio == null ? "" : (string)audio["channel_layout"] ?? "";
             if (!Regex.IsMatch(layout, @"^[a-zA-Z0-9.()_+-]+$"))
                 layout = audio != null && Number(audio["channels"]) == 1 ? "mono" : "stereo";
@@ -93,12 +103,12 @@ namespace iRacingReplayDirector.Video
                 FrameRate = framesPerSecond,
                 RateExpression = rate,
                 Duration = duration,
-                BitRate = (int)(Number(video["bit_rate"]) / 1000000),
+                BitRate = videoBitRate / 1000000,
                 VideoEncoding = (string)video["codec_name"] ?? "Unknown",
                 HasAudio = audio != null,
                 AudioEncoding = audio == null ? "None" : (string)audio["codec_name"] ?? "Unknown",
                 AudioSamplesPerSecond = audio == null ? 0 : (int)Number(audio["sample_rate"]),
-                AudioAverageBytesPerSecond = audio == null ? 0 : (int)(Number(audio["bit_rate"]) / 8),
+                AudioAverageBytesPerSecond = audio == null ? 0 : (int)(StreamBitRate(audio) / 8),
                 AudioLayout = layout,
                 PixelFormat = (string)video["pix_fmt"] ?? ""
             };
@@ -110,6 +120,16 @@ namespace iRacingReplayDirector.Video
             if (video == null)
                 throw new InvalidOperationException("This replay has no recorded video files.");
             return TestFor(video.FileName);
+        }
+
+        private static double StreamBitRate(JToken stream)
+        {
+            var bitRate = Number(stream["bit_rate"]);
+            var tags = stream["tags"];
+            if (bitRate > 0 || tags == null)
+                return bitRate;
+            bitRate = Number(tags["BPS"]);
+            return bitRate > 0 ? bitRate : Number(tags["BPS-eng"]);
         }
 
         private static double Number(JToken token)

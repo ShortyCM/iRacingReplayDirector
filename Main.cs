@@ -444,16 +444,17 @@ namespace iRacingReplayDirector
                 }
 
                 var details = VideoAttributes.TestFor(data);
+                var videoBitRate = details.BitRate == 0 ? "--" : details.BitRate.ToString("0.##");
 
-                SetTanscodeMessage(formatDetails: "Frame Rate: {0}, Frame Size: {1}x{2}, Video: {3} @ {4}Mbs, Audio: {5}, {6}Khz @ {7}Kbs, ".F
+                SetTanscodeMessage(formatDetails: "Frame Rate: {0}, Frame Size: {1}x{2}, Video: {3} @ {4} Mbps, Audio: {5}, {6}Khz @ {7:0.##} Kbps, ".F
                         (details.FrameRate,
                         details.FrameSize.Width,
                         details.FrameSize.Height,
                         details.VideoEncoding,
-                        details.BitRate == 0 ? "-- " : details.BitRate.ToString(),
+                        videoBitRate,
                         details.AudioEncoding,
                         details.AudioSamplesPerSecond / 1000,
-                        details.AudioAverageBytesPerSecond * 8 / 1000),
+                        details.AudioAverageBytesPerSecond * 8 / 1000.0),
                     sourceVideoFileErrorMessage: "");
             }
             catch (Exception ex)
