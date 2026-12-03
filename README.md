@@ -68,6 +68,17 @@ comma-separated assignments such as `2523=LMP2,4011=GT3`. New captures
 save the timing and event history used by these panels. Captures made before
 F1-style need a fresh recording to add gaps and speeds.
 
+### iRacing track map
+
+1. Press **Alt+K** to open iRacing's editor. In **Widget Options**, find
+   **Track Map** and pin it.
+2. In **Anchoring & Positioning**, move the map flush to the top-right corner.
+   At 1920×1080, a map no larger than 400×400 pixels clears all F1-style
+   overlays. The default 360×360 size is a good fit.
+3. From the full UI, press **Space** once to hide the rest of the UI and keep
+   the pinned map visible. With widgets pinned, **Space** cycles through all UI
+   items, pinned widgets only, and no UI items.
+
 Building
 ========
 
