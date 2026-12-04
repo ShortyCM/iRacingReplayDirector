@@ -437,7 +437,7 @@ namespace iRacingDirector.Plugin.F1Style
             if (Broadcast == null || Broadcast.BestLaps.Count == 0)
             {
                 if (FastLap != null && FastLap.Driver != null)
-                    DrawFastestLapCard("", FastLap.Driver.UserName, FastLap.Time);
+                    DrawFastestLapCard(FastLap.Driver.UserName, FastLap.Time, FastLap.Driver.DriverDetails?.CarClassColor);
                 return;
             }
 
@@ -446,20 +446,24 @@ namespace iRacingDirector.Plugin.F1Style
 
             var record = classRecords[fastestLapCardClass.Value];
             var leader = DriverAt(record.CarIdx);
-            DrawFastestLapCard(multiclass ? ClassLabel(leader) : "", leader.UserName, record.LapSeconds);
+            DrawFastestLapCard(leader.UserName, record.LapSeconds, leader.CarClassColor);
         }
 
-        private void DrawFastestLapCard(string classLabel, string driverName, double seconds)
+        private void DrawFastestLapCard(string driverName, double seconds, string classColour)
         {
             const int right = 1240, top = 547, badgeHeight = 48, detailsHeight = 24;
             var width = (int)Math.Round((double)badgeHeight * FastestLapBadge.Width / FastestLapBadge.Height);
             var left = right - width;
             DrawArtwork(FastestLapBadge, new Rectangle(left, top, width, badgeHeight));
-            Text(classLabel, Small, Color.White, new RectangleF(right - 86, top + 2, 80, 13), RightText);
-
             var detailsTop = top + badgeHeight;
             Block(Black, new RectangleF(left, detailsTop, width, detailsHeight));
             var nameLeft = left + 6;
+            var swatch = multiclass ? ParseColour(classColour, Color.Empty) : Color.Empty;
+            if (!swatch.IsEmpty)
+            {
+                Block(swatch, new RectangleF(left, detailsTop, detailsHeight, detailsHeight));
+                nameLeft += detailsHeight;
+            }
             Text(ShortName(driverName), Regular, Color.White,
                 new RectangleF(nameLeft, detailsTop, right - 86 - nameLeft, detailsHeight));
             Text(SecondsText(seconds), Bold, Color.White, new RectangleF(right - 86, detailsTop, 80, detailsHeight), RightText);
