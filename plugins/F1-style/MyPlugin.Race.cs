@@ -437,7 +437,7 @@ namespace iRacingDirector.Plugin.F1Style
             if (Broadcast == null || Broadcast.BestLaps.Count == 0)
             {
                 if (FastLap != null && FastLap.Driver != null)
-                    DrawFastestLapCard(FastLap.Driver.UserName, FastLap.Time, FastLap.Driver.DriverDetails?.CarClassColor);
+                    DrawFastestLapCard(FastLap.Driver.UserName, FastLap.Time, ClassColour(FastLap.Driver.DriverDetails));
                 return;
             }
 
@@ -446,10 +446,10 @@ namespace iRacingDirector.Plugin.F1Style
 
             var record = classRecords[fastestLapCardClass.Value];
             var leader = DriverAt(record.CarIdx);
-            DrawFastestLapCard(leader.UserName, record.LapSeconds, leader.CarClassColor);
+            DrawFastestLapCard(leader.UserName, record.LapSeconds, ClassColour(leader));
         }
 
-        private void DrawFastestLapCard(string driverName, double seconds, string classColour)
+        private void DrawFastestLapCard(string driverName, double seconds, Color classColour)
         {
             const int right = 1240, top = 547, badgeHeight = 48, detailsHeight = 24;
             var width = (int)Math.Round((double)badgeHeight * FastestLapBadge.Width / FastestLapBadge.Height);
@@ -458,10 +458,9 @@ namespace iRacingDirector.Plugin.F1Style
             var detailsTop = top + badgeHeight;
             Block(Black, new RectangleF(left, detailsTop, width, detailsHeight));
             var nameLeft = left + 6;
-            var swatch = multiclass ? ParseColour(classColour, Color.Empty) : Color.Empty;
-            if (!swatch.IsEmpty)
+            if (!classColour.IsEmpty)
             {
-                Block(swatch, new RectangleF(left, detailsTop, detailsHeight, detailsHeight));
+                Block(classColour, new RectangleF(left, detailsTop, detailsHeight, detailsHeight));
                 nameLeft += detailsHeight;
             }
             Text(ShortName(driverName), Regular, Color.White,

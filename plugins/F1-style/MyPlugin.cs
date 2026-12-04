@@ -39,6 +39,12 @@ namespace iRacingDirector.Plugin.F1Style
             Color.FromArgb(62, 216, 204), Color.FromArgb(217, 30, 35), Color.FromArgb(51, 58, 202),
             Color.FromArgb(255, 87, 45), Color.FromArgb(250, 210, 19)
         };
+        private static readonly Color[] JrtClassColours =
+        {
+            Color.FromArgb(0xFF, 0xCD, 0x00), Color.FromArgb(0x01, 0x59, 0xD0),
+            Color.FromArgb(0xB6, 0x1F, 0x19), Color.FromArgb(0x33, 0xD7, 0xD7),
+            Color.FromArgb(0xFF, 0xFF, 0x00)
+        };
         private static readonly Font Small = new Font("Arial", 11, FontStyle.Regular, GraphicsUnit.Pixel);
         private static readonly Font Regular = new Font("Arial", 15, FontStyle.Regular, GraphicsUnit.Pixel);
         private static readonly Font Bold = new Font("Arial", 15, FontStyle.Bold, GraphicsUnit.Pixel);
@@ -100,8 +106,9 @@ namespace iRacingDirector.Plugin.F1Style
             }
 
             styles = new Dictionary<long, ClassStyle>();
-            foreach (var group in groups)
+            for (var classIndex = 0; classIndex < orderedClasses.Length; classIndex++)
             {
+                var group = orderedClasses[classIndex];
                 var colour = group.Select(d => d.CarClassColor).FirstOrDefault(value => !string.IsNullOrWhiteSpace(value));
                 var name = seriesClasses.FirstOrDefault(entry => entry.Id == group.Key).Label
                     ?? group.Select(d => d.CarClassShortName).FirstOrDefault(value => !string.IsNullOrWhiteSpace(value));
@@ -116,7 +123,8 @@ namespace iRacingDirector.Plugin.F1Style
                 {
                     Label = overrides.TryGetValue(group.Key, out label) ? label :
                         name ?? group.Key.ToString(CultureInfo.InvariantCulture),
-                    Colour = ParseColour(colour, Accents[styles.Count % Accents.Length])
+                    Colour = classIndex < JrtClassColours.Length ? JrtClassColours[classIndex] :
+                        ParseColour(colour, Accents[classIndex % Accents.Length])
                 };
             }
             ResetClassRecords();
@@ -144,11 +152,17 @@ namespace iRacingDirector.Plugin.F1Style
             return driver != null && styles.TryGetValue(driver.CarClassID, out style) ? style.Label : "";
         }
 
-        private Color Accent(SessionDriver driver, int position)
+        private Color ClassColour(SessionDriver driver)
         {
             ClassStyle style;
             return multiclass && driver != null && styles.TryGetValue(driver.CarClassID, out style)
-                ? style.Colour : Accents[Math.Max(0, position - 1) % Accents.Length];
+                ? style.Colour : Color.Empty;
+        }
+
+        private Color Accent(SessionDriver driver, int position)
+        {
+            var colour = ClassColour(driver);
+            return colour.IsEmpty ? Accents[Math.Max(0, position - 1) % Accents.Length] : colour;
         }
 
         private void OnCanvas(Action draw)
