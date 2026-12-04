@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.Globalization;
 using System.Linq;
@@ -26,12 +27,10 @@ namespace iRacingDirector.Plugin.F1Style
             if (results.Length == 0)
                 return;
 
-            var orderedResults = results;
-            if (qualifying && multiclass)
-            {
-                var resultsByClass = results.ToLookup(result => DriverAt(result.CarIdx).CarClassID);
-                orderedResults = classOrder.SelectMany(classId => resultsByClass[classId]).ToArray();
-            }
+            var rows = qualifying && multiclass
+                ? GroupQualifyingResults(results)
+                : results.Select(result => (Result: result, Position: (int)result.Position, Leader: results[0]));
+            var showClassColumn = multiclass && !qualifying;
 
             var pageSize = FlashCardPagingCalculator.ResultsDriversPerPage;
             var pageCount = FlashCardPagingCalculator.GetResultsPageCount(results.Length);
@@ -46,24 +45,24 @@ namespace iRacingDirector.Plugin.F1Style
                 if (pageCount > 1)
                     Text((page + 1) + " / " + pageCount, Regular, Muted, new RectangleF(866, 174, 119, 32), RightText);
 
-                var entries = orderedResults.Skip(page * pageSize).Take(pageSize).ToArray();
+                var entries = rows.Skip(page * pageSize).Take(pageSize).ToArray();
                 for (var i = 0; i < entries.Length; i++)
                 {
-                    var result = entries[i];
+                    var entry = entries[i];
+                    var result = entry.Result;
                     var driver = DriverAt(result.CarIdx);
-                    var position = (int)result.Position;
                     var row = new RectangleF(278, 212 + 32 * i, 724, 27);
-                    DriverRow(row, position, Accent(driver, position), i % 2 == 0 ? Dark : Grey);
+                    DriverRow(row, entry.Position, Accent(driver, entry.Position), i % 2 == 0 ? Dark : Grey);
                     Text("#" + driver.CarNumber, Regular, Muted, new RectangleF(335, row.Y, 59, row.Height));
-                    Text(driver.UserName, Regular, Color.White, new RectangleF(394, row.Y, multiclass ? 287 : 423, row.Height));
-                    if (multiclass)
+                    Text(driver.UserName, Regular, Color.White, new RectangleF(394, row.Y, showClassColumn ? 287 : 423, row.Height));
+                    if (showClassColumn)
                     {
                         var label = ClassLabel(driver);
-                        if (!qualifying && result.ClassPosition >= 0)
+                        if (result.ClassPosition >= 0)
                             label += "  " + (result.ClassPosition + 1).ToString(CultureInfo.InvariantCulture);
                         Text(label, Regular, Muted, new RectangleF(687, row.Y, 139, row.Height));
                     }
-                    Text(ClassificationTime(result, results[0], qualifying), Regular, Color.White,
+                    Text(ClassificationTime(result, entry.Leader, qualifying), Regular, Color.White,
                         new RectangleF(829, row.Y, 157, row.Height), RightText);
                 }
 
@@ -75,6 +74,23 @@ namespace iRacingDirector.Plugin.F1Style
                 if (qualifying)
                     DrawRadio(Broadcast?.QualifyingRadio, TimeSpan.FromTicks(timestamp).TotalSeconds);
             });
+        }
+
+        private IEnumerable<(Result Result, int Position, Result Leader)> GroupQualifyingResults(Result[] results)
+        {
+            var resultsByClass = results.ToLookup(result => DriverAt(result.CarIdx).CarClassID);
+            var order = SeriesClasses.ContainsKey(EventData.WeekendInfo.SeriesID) ? classOrder :
+                drivers.Values.OrderBy(driver => driver.CarIdx).Select(driver => driver.CarClassID).Distinct().ToArray();
+            foreach (var classId in order)
+            {
+                var entries = resultsByClass[classId].ToArray();
+                if (entries.Length == 0)
+                    continue;
+
+                var leader = entries.FirstOrDefault(result => result.FastestTime > 0) ?? entries[0];
+                for (var i = 0; i < entries.Length; i++)
+                    yield return (entries[i], i + 1, leader);
+            }
         }
 
         private string QualifyingFooter()
