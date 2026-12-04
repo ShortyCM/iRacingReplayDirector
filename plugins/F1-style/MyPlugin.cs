@@ -40,7 +40,6 @@ namespace iRacingDirector.Plugin.F1Style
             Color.FromArgb(255, 87, 45), Color.FromArgb(250, 210, 19)
         };
         private static readonly Font Small = new Font("Arial", 11, FontStyle.Regular, GraphicsUnit.Pixel);
-        private static readonly Font ClassLabelFont = new Font("Arial", 7, FontStyle.Bold, GraphicsUnit.Pixel);
         private static readonly Font Regular = new Font("Arial", 15, FontStyle.Regular, GraphicsUnit.Pixel);
         private static readonly Font Bold = new Font("Arial", 15, FontStyle.Bold, GraphicsUnit.Pixel);
         private static readonly Font Title = new Font("Arial", 30, FontStyle.Regular, GraphicsUnit.Pixel);
@@ -271,18 +270,11 @@ namespace iRacingDirector.Plugin.F1Style
                     new PointF(edge - slope + 5, area.Bottom), new PointF(edge - slope, area.Bottom) });
         }
 
-        private void DriverRow(RectangleF area, int position, Color colour, Color background, int stripeWidth = 47,
-            string classLabel = null)
+        private void DriverRow(RectangleF area, int position, Color colour, Color background, int stripeWidth = 47)
         {
             Block(background, area);
             Stripe(area, colour, stripeWidth);
             var positionArea = new RectangleF(area.X, area.Y, stripeWidth - 12, area.Height);
-            if (!string.IsNullOrEmpty(classLabel))
-            {
-                Text(classLabel, ClassLabelFont, Color.White, new RectangleF(area.X, area.Y, stripeWidth - 6, 10), RightText);
-                positionArea.Y += 5;
-                positionArea.Height -= 5;
-            }
             Text(position > 0 ? position.ToString(CultureInfo.InvariantCulture) : "–", Bold, Color.White,
                 positionArea, CentreText);
         }

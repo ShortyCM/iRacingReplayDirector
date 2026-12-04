@@ -176,8 +176,7 @@ namespace iRacingDirector.Plugin.F1Style
                 var position = multiclass && driver.DriverDetails != null ? standing.ClassPosition : driver.Position.Value;
                 var row = new RectangleF(0, firstDriverRow + i * 25, width, 24);
                 var background = standing == focused ? Color.FromArgb(242, 64, 64, 64) : i % 2 == 0 ? Dark : Grey;
-                DriverRow(row, position, Accent(driver.DriverDetails, driver.Position.Value), background, 42,
-                    multiclass ? ClassLabel(driver.DriverDetails) : null);
+                DriverRow(row, position, Accent(driver.DriverDetails, driver.Position.Value), background, 42);
 
                 var hasStops = driver.PitStopCount > 0;
                 var fastest = IsFastestLapHolder(driver);
@@ -271,8 +270,7 @@ namespace iRacingDirector.Plugin.F1Style
             var driver = DriverAt(timing.CarIdx);
             var row = new RectangleF(x, GapBarTop, 245, GapBarHeight);
             DriverRow(row, multiclass ? timing.ClassPosition : timing.Position,
-                Accent(driver, timing.Position), focused ? Dark : Black,
-                classLabel: multiclass ? ClassLabel(driver) : null);
+                Accent(driver, timing.Position), focused ? Dark : Black);
             if (driver == null)
                 return;
 
