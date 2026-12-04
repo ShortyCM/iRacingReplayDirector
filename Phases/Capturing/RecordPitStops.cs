@@ -27,7 +27,7 @@ namespace iRacingReplayDirector.Phases.Capturing
     {
         readonly CommentaryMessages commentaryMessages;
 
-        readonly bool[] stoppedThisVisit = new bool[64];
+        readonly bool[] canCountStop = new bool[64];
         readonly int?[] lastStopLap = new int?[64];
         readonly int[] stopCounts = new int[64];
 
@@ -41,13 +41,14 @@ namespace iRacingReplayDirector.Phases.Capturing
             foreach (var car in data.Telemetry.RaceCars)
             {
                 var index = car.CarIdx;
+                // A car must reach the track before its first pit stop can count.
                 if (car.TrackSurface == TrackLocation.OnTrack && !car.Details.IsOnPitRoad)
-                    stoppedThisVisit[index] = false;
+                    canCountStop[index] = true;
 
-                if (!car.IsInPits || stoppedThisVisit[index])
+                if (!car.IsInPits || !canCountStop[index])
                     continue;
 
-                stoppedThisVisit[index] = true;
+                canCountStop[index] = false;
                 if (lastStopLap[index] == car.Lap)
                     continue;
 
