@@ -47,16 +47,14 @@ driver. Qualifying and final results have their own cards.
 
 The leaderboard cycles through the remaining drivers every 10 seconds after
 pinning the leaders. Single-class races pin the top 10 and page through the rest
-in rows 11–20. Two classes get 10 rows each with five leaders pinned. Three
-classes get 7, 7, and 6 rows with three leaders pinned per class. Unused class
-rows go to other classes in display order. The last page fills the rotating
+in rows 11–20. In multiclass races, the leaderboard shows class positions. It
+divides its 20 rows as evenly as possible using the replay's entry list.
+Each class receives at most one row per pass, in class order, until the board
+is full or every entrant has a row. Each class pins its top three and pages
+through the remaining drivers in its section. The last page fills the rotating
 rows and ends with the last-place driver, overlapping the previous page when
-needed. IMSA Vintage (series 285) uses GTP, then GTO. IMSA Fixed (series 539)
-uses GTP, LMP2, then GT3.
-Other classes are ordered by the SDK's relative speed value, breaking ties by
-class ID. With four or more classes, the leaderboard pins the top 10 overall
-and pages through the remaining drivers in rows 11–20, using overall positions
-and retaining class labels and colours.
+needed. Class order follows the lowest car index in each class. IMSA Vintage
+(series 285) uses GTP, then GTO. IMSA Fixed (series 539) uses GTP, LMP2, then GT3.
 
 Qualifying shows 10 drivers per page for 10 seconds. A final page with up to
 five drivers gets 5 seconds when it follows another page.

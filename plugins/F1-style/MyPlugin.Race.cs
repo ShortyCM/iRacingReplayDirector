@@ -16,9 +16,6 @@ namespace iRacingDirector.Plugin.F1Style
         private const int LeaderboardRows = 20;
         private const long LeaderboardPageDuration = 10 * TimeSpan.TicksPerSecond;
 
-        private bool UsesOverallLeaderboard =>
-            !multiclass || classOrder.Length > 3 || EventData.WeekendInfo.NumCarClasses > 3;
-
         private sealed class Standing
         {
             public Driver Driver;
@@ -81,30 +78,25 @@ namespace iRacingDirector.Plugin.F1Style
 
         private Standing[] GetLeaderboardRows(Standing[] standings, Standing focused, long elapsed)
         {
-            var rows = new Standing[Math.Min(standings.Length, LeaderboardRows)];
             var page = Math.Max(0, elapsed) / LeaderboardPageDuration;
-            if (UsesOverallLeaderboard)
+            if (multiclass && standings.All(standing => standing.Driver.DriverDetails != null))
             {
-                FillLeaderboardSection(standings, rows, 0, rows.Length, 10, page);
-            }
-            else if ((classOrder.Length == 2 || classOrder.Length == 3) && standings.All(s => s.Driver.DriverDetails != null))
-            {
-                var byClass = standings.ToLookup(s => s.Driver.DriverDetails.CarClassID);
-                var sections = classOrder.Select(id => byClass[id].ToArray()).ToArray();
-                var sectionRows = classOrder.Length == 2 ? 10 : 7;
-                var pinnedRows = classOrder.Length == 2 ? 5 : 3;
-                var rowCounts = sections.Select((section, i) =>
-                    Math.Min(section.Length, Math.Min(sectionRows, LeaderboardRows - i * sectionRows))).ToArray();
-                var spareRows = rows.Length - rowCounts.Sum();
+                var classRows = new Standing[classRowCounts.Sum()];
+                var byClass = standings.ToLookup(standing => standing.Driver.DriverDetails.CarClassID);
                 var startRow = 0;
-                for (var i = 0; i < sections.Length; i++)
+                for (var i = 0; i < classOrder.Length; i++)
                 {
-                    var addedRows = Math.Min(spareRows, sections[i].Length - rowCounts[i]);
-                    var rowCount = rowCounts[i] + addedRows;
-                    FillLeaderboardSection(sections[i], rows, startRow, rowCount, pinnedRows, page);
-                    spareRows -= addedRows;
+                    var rowCount = classRowCounts[i];
+                    FillLeaderboardSection(byClass[classOrder[i]].ToArray(), classRows, startRow, rowCount, 3, page);
                     startRow += rowCount;
                 }
+                return classRows;
+            }
+
+            var rows = new Standing[Math.Min(standings.Length, LeaderboardRows)];
+            if (!multiclass)
+            {
+                FillLeaderboardSection(standings, rows, 0, rows.Length, 10, page);
             }
             else
             {
@@ -116,12 +108,30 @@ namespace iRacingDirector.Plugin.F1Style
             return rows;
         }
 
+        private static int[] AllocateClassRows(int[] entrantCounts)
+        {
+            var rowCounts = new int[entrantCounts.Length];
+            var remaining = Math.Min(LeaderboardRows, entrantCounts.Sum());
+            while (remaining > 0)
+            {
+                for (var i = 0; i < entrantCounts.Length && remaining > 0; i++)
+                {
+                    if (rowCounts[i] >= entrantCounts[i])
+                        continue;
+
+                    rowCounts[i]++;
+                    remaining--;
+                }
+            }
+            return rowCounts;
+        }
+
         private static void FillLeaderboardSection(Standing[] standings, Standing[] rows, int startRow, int rowCount,
             int pinnedRows, long page)
         {
-            if (standings.Length <= rowCount)
+            if (standings.Length <= rowCount || rowCount <= pinnedRows)
             {
-                Array.Copy(standings, 0, rows, startRow, standings.Length);
+                Array.Copy(standings, 0, rows, startRow, Math.Min(standings.Length, rowCount));
                 return;
             }
 
@@ -163,7 +173,7 @@ namespace iRacingDirector.Plugin.F1Style
                     continue;
 
                 var driver = standing.Driver;
-                var position = UsesOverallLeaderboard ? driver.Position.Value : standing.ClassPosition;
+                var position = multiclass && driver.DriverDetails != null ? standing.ClassPosition : driver.Position.Value;
                 var row = new RectangleF(0, firstDriverRow + i * 25, width, 24);
                 var background = standing == focused ? Color.FromArgb(242, 64, 64, 64) : i % 2 == 0 ? Dark : Grey;
                 DriverRow(row, position, Accent(driver.DriverDetails, driver.Position.Value), background, 42,

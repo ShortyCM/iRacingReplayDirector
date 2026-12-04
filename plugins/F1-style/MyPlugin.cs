@@ -56,6 +56,7 @@ namespace iRacingDirector.Plugin.F1Style
         private Dictionary<long, SessionDriver> drivers;
         private Dictionary<long, ClassStyle> styles;
         private long[] classOrder;
+        private int[] classRowCounts;
         private Bitmap seriesLogo;
         private bool multiclass;
 
@@ -81,13 +82,14 @@ namespace iRacingDirector.Plugin.F1Style
             var entries = EventData.CompetingDrivers.Where(d => !d.IsPaceCar && d.IsSpectator == 0);
             drivers = entries.GroupBy(d => d.CarIdx).ToDictionary(d => d.Key, d => d.First());
             var groups = drivers.Values.GroupBy(d => d.CarClassID).ToArray();
-            classOrder = groups.OrderBy(group =>
+            var orderedClasses = groups.OrderBy(group =>
                 {
                     var index = Array.FindIndex(seriesClasses, entry => entry.Id == group.Key);
                     return index >= 0 ? index : int.MaxValue;
                 })
-                .ThenByDescending(group => group.Max(d => d.CarClassRelSpeed))
-                .ThenBy(group => group.Key).Select(group => group.Key).ToArray();
+                .ThenBy(group => group.Min(driver => driver.CarIdx)).ToArray();
+            classOrder = orderedClasses.Select(group => group.Key).ToArray();
+            classRowCounts = AllocateClassRows(orderedClasses.Select(group => group.Count()).ToArray());
             multiclass = groups.Length > 1 || EventData.WeekendInfo.NumCarClasses > 1;
             var overrides = new Dictionary<long, string>();
             foreach (var item in (ClassLabels ?? "").Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries))

@@ -79,9 +79,7 @@ namespace iRacingDirector.Plugin.F1Style
         private IEnumerable<(Result Result, int Position, Result Leader)> GroupQualifyingResults(Result[] results)
         {
             var resultsByClass = results.ToLookup(result => DriverAt(result.CarIdx).CarClassID);
-            var order = SeriesClasses.ContainsKey(EventData.WeekendInfo.SeriesID) ? classOrder :
-                drivers.Values.OrderBy(driver => driver.CarIdx).Select(driver => driver.CarClassID).Distinct().ToArray();
-            foreach (var classId in order)
+            foreach (var classId in classOrder)
             {
                 var entries = resultsByClass[classId].ToArray();
                 if (entries.Length == 0)
