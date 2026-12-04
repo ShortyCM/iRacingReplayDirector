@@ -30,7 +30,11 @@ namespace iRacingDirector.Plugin.F1Style
             var rows = qualifying && multiclass
                 ? GroupQualifyingResults(results)
                 : results.Select(result => (Result: result, Position: (int)result.Position, Leader: results[0]));
-            var showClassColumn = multiclass && !qualifying;
+            const int classPositionLeft = 331;
+            const int classPositionWidth = 58;
+            var firstDriverRow = qualifying ? 212 : 233;
+            var carNumberLeft = qualifying ? 335 : 393;
+            var driverNameLeft = carNumberLeft + 59;
 
             var pageSize = FlashCardPagingCalculator.ResultsDriversPerPage;
             var pageCount = FlashCardPagingCalculator.GetResultsPageCount(results.Length);
@@ -45,28 +49,36 @@ namespace iRacingDirector.Plugin.F1Style
                 if (pageCount > 1)
                     Text((page + 1) + " / " + pageCount, Regular, Muted, new RectangleF(866, 174, 119, 32), RightText);
 
+                if (!qualifying)
+                {
+                    Block(Black, new RectangleF(278, 210, 724, 19));
+                    Text("Pos", Small, Color.White, new RectangleF(278, 210, 35, 19), CentreText);
+                    Text("Class Pos", Small, Color.White,
+                        new RectangleF(classPositionLeft, 210, classPositionWidth, 19), CentreText);
+                }
+
                 var entries = rows.Skip(page * pageSize).Take(pageSize).ToArray();
                 for (var i = 0; i < entries.Length; i++)
                 {
                     var entry = entries[i];
                     var result = entry.Result;
                     var driver = DriverAt(result.CarIdx);
-                    var row = new RectangleF(278, 212 + 32 * i, 724, 27);
+                    var row = new RectangleF(278, firstDriverRow + 32 * i, 724, 27);
                     DriverRow(row, entry.Position, Accent(driver, entry.Position), i % 2 == 0 ? Dark : Grey);
-                    Text("#" + driver.CarNumber, Regular, Muted, new RectangleF(335, row.Y, 59, row.Height));
-                    Text(driver.UserName, Regular, Color.White, new RectangleF(394, row.Y, showClassColumn ? 287 : 423, row.Height));
-                    if (showClassColumn)
+                    if (!qualifying)
                     {
-                        var label = ClassLabel(driver);
-                        if (result.ClassPosition >= 0)
-                            label += "  " + (result.ClassPosition + 1).ToString(CultureInfo.InvariantCulture);
-                        Text(label, Regular, Muted, new RectangleF(687, row.Y, 139, row.Height));
+                        var classPosition = multiclass ? result.ClassPosition + 1 : result.Position;
+                        Text(classPosition > 0 ? classPosition.ToString(CultureInfo.InvariantCulture) : "–",
+                            Regular, Color.White, new RectangleF(classPositionLeft, row.Y, classPositionWidth, row.Height), CentreText);
                     }
+                    Text("#" + driver.CarNumber, Regular, Muted, new RectangleF(carNumberLeft, row.Y, 59, row.Height));
+                    Text(driver.UserName, Regular, Color.White,
+                        new RectangleF(driverNameLeft, row.Y, 817 - driverNameLeft, row.Height));
                     Text(ClassificationTime(result, entry.Leader, qualifying), Regular, Color.White,
                         new RectangleF(829, row.Y, 157, row.Height), RightText);
                 }
 
-                var footerTop = 212 + entries.Length * 32 - 1;
+                var footerTop = firstDriverRow + entries.Length * 32 - 1;
                 Block(Black, new RectangleF(278, footerTop, 724, 30));
                 Text(qualifying ? QualifyingFooter() : RaceFooter(results), Regular, Color.White,
                     new RectangleF(294, footerTop, 691, 30));
