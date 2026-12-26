@@ -43,7 +43,7 @@ namespace iRacingDirector.Plugin.F1Style
         {
             Color.FromArgb(0xFF, 0xCD, 0x00), Color.FromArgb(0x01, 0x59, 0xD0),
             Color.FromArgb(0xB6, 0x1F, 0x19), Color.FromArgb(0x33, 0xD7, 0xD7),
-            Color.FromArgb(0xFF, 0xFF, 0x00)
+            Color.FromArgb(0xFF, 0x82, 0xBF)
         };
         private static readonly Font Small = new Font("Arial", 11, FontStyle.Regular, GraphicsUnit.Pixel);
         private static readonly Font Regular = new Font("Arial", 15, FontStyle.Regular, GraphicsUnit.Pixel);
@@ -123,21 +123,32 @@ namespace iRacingDirector.Plugin.F1Style
                 {
                     Label = overrides.TryGetValue(group.Key, out label) ? label :
                         name ?? group.Key.ToString(CultureInfo.InvariantCulture),
-                    Colour = classIndex < JrtClassColours.Length ? JrtClassColours[classIndex] :
-                        ParseColour(colour, Accents[classIndex % Accents.Length])
+                    Colour = TrackMapColour(colour, classIndex)
                 };
             }
             ResetClassRecords();
         }
 
-        private static Color ParseColour(string value, Color fallback)
+        private static Color TrackMapColour(string value, int classIndex)
         {
             int rgb;
             if (value != null && value.StartsWith("0x", StringComparison.OrdinalIgnoreCase) &&
                 int.TryParse(value.Substring(2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out rgb) && rgb != 0)
-                return Color.FromArgb(255, (rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255);
+            {
+                // JRT pairs each SDK CarClassColor with a map colour independently of class order.
+                switch (rgb)
+                {
+                    case 0xFFDA59: return JrtClassColours[0];
+                    case 0x33CEFF: return JrtClassColours[1];
+                    case 0xFF5888: return JrtClassColours[2];
+                    case 0xAE6BFF: return JrtClassColours[3];
+                    case 0x53FF77: return JrtClassColours[4];
+                    default: return Color.FromArgb(255, (rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255);
+                }
+            }
 
-            return fallback;
+            return classIndex < JrtClassColours.Length ? JrtClassColours[classIndex] :
+                Accents[classIndex % Accents.Length];
         }
 
         private SessionDriver DriverAt(long carIdx)
