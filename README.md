@@ -77,6 +77,10 @@ F1-style need a fresh recording to add gaps and speeds.
    the pinned map visible. With widgets pinned, **Space** cycles through all UI
    items, pinned widgets only, and no UI items.
 
+In multiclass races, the built-in track map's marker colours differ from the
+telemetry's CarClassColor values. The iRacing SDK does not expose the track
+map's marker palette.
+
 Building
 ========
 
