@@ -73,7 +73,7 @@ namespace iRacingReplayDirector.Phases
             var captureLeaderBoardEveryHalfSecond = new SampleFilter(TimeSpan.FromSeconds(0.5),
                 new CaptureLeaderBoard(overlayData, commentaryMessages, removalEdits).Process);
             var captureCamDriverEveryQuaterSecond = new SampleFilter(TimeSpan.FromSeconds(0.25),
-                 new CaptureCamDriver(overlayData).Process);
+                 new CaptureCamDriver(overlayData, raceFinishOrder).Process);
 
             var captureCamDriverEvery4Seconds = new SampleFilter(TimeSpan.FromSeconds(4),
                 new LogCamDriver().Process);
@@ -130,6 +130,7 @@ namespace iRacingReplayDirector.Phases
             replayControl.FinishOvertakes();
             removalEdits.Stop();
 
+            sessionDataCapture.UseFinalRace(raceFinishOrder.FinalRace);
             var overlayFile = SaveOverlayData(overlayData, files);
 
             iRacing.Replay.SetSpeed(0);

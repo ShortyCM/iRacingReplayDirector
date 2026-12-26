@@ -2,6 +2,7 @@ using iRacingSDK;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using RaceSession = iRacingSDK.SessionData._SessionInfo._Sessions;
 using Result = iRacingSDK.SessionData._SessionInfo._Sessions._ResultsPositions;
 
 namespace iRacingReplayDirector.Phases.Analysis
@@ -20,11 +21,27 @@ namespace iRacingReplayDirector.Phases.Analysis
         private readonly FinishCrossing[] crossings;
         private readonly Dictionary<int, FinishCrossing> byCar;
         private readonly HashSet<int> checkedCars = new HashSet<int>();
+        private readonly Dictionary<long, Result> finalResults;
 
-        internal FinishOrder(IEnumerable<FinishCrossing> crossings)
+        internal FinishOrder(IEnumerable<FinishCrossing> crossings, RaceSession finalRace = null)
         {
             this.crossings = crossings.OrderBy(crossing => crossing.ReplayFrame).ToArray();
             byCar = this.crossings.ToDictionary(crossing => crossing.CarIdx);
+            FinalRace = finalRace;
+            if (finalRace != null)
+                finalResults = finalRace.ResultsPositions.ToDictionary(result => result.CarIdx);
+        }
+
+        internal RaceSession FinalRace { get; private set; }
+
+        internal Result ResultFor(Car car)
+        {
+            if (finalResults == null)
+                return car.ResultPosition;
+
+            Result result;
+            finalResults.TryGetValue(car.CarIdx, out result);
+            return result;
         }
 
         internal int LastFrame
@@ -47,8 +64,8 @@ namespace iRacingReplayDirector.Phases.Analysis
                     if (HasCheckeredFlag(flags, carIdx))
                         checkedCars.Add(carIdx);
 
-            var session = telemetry.Session;
-            if (telemetry.SessionState != SessionState.Checkered || session.ResultsOfficial != 1 || session.ResultsPositions == null)
+            var session = FinalRace ?? telemetry.Session;
+            if (telemetry.SessionState != SessionState.Checkered || session == null || session.ResultsOfficial != 1 || session.ResultsPositions == null)
                 return;
 
             foreach (var result in session.ResultsPositions)

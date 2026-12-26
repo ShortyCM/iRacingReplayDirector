@@ -1,4 +1,4 @@
-﻿// This file is part of iRacingReplayDirector.
+// This file is part of iRacingReplayDirector.
 //
 // Copyright 2014 Dean Netherton
 // https://github.com/vipoo/iRacingReplayDirector.net
@@ -18,6 +18,9 @@
 
 using iRacingSDK;
 
+using System;
+using RaceSession = iRacingSDK.SessionData._SessionInfo._Sessions;
+
 namespace iRacingReplayDirector.Phases.Capturing
 {
     public class SessionDataCapture
@@ -33,6 +36,17 @@ namespace iRacingReplayDirector.Phases.Capturing
         {
             if (overlayData.SessionData == null)
                 overlayData.SessionData = data.SessionData;
+        }
+
+        internal void UseFinalRace(RaceSession finalRace)
+        {
+            if (finalRace == null || overlayData.SessionData == null)
+                return;
+
+            var sessions = overlayData.SessionData.SessionInfo.Sessions;
+            var raceIndex = Array.FindIndex(sessions, session => session.SessionNum == finalRace.SessionNum);
+            if (raceIndex >= 0)
+                sessions[raceIndex] = finalRace;
         }
     }
 }

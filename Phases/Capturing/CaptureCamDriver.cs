@@ -1,4 +1,4 @@
-﻿// This file is part of iRacingReplayDirector.
+// This file is part of iRacingReplayDirector.
 //
 // Copyright 2014 Dean Netherton
 // https://github.com/vipoo/iRacingReplayDirector.net
@@ -17,6 +17,7 @@
 // along with iRacingReplayDirector.  If not, see <http://www.gnu.org/licenses/>.
 
 using iRacingReplayDirector.Support;
+using iRacingReplayDirector.Phases.Analysis;
 using iRacingSDK;
 using iRacingSDK.Support;
 using System;
@@ -27,10 +28,17 @@ namespace iRacingReplayDirector.Phases.Capturing
     public class CaptureCamDriver
     {
         readonly OverlayData overlayData;
+        readonly FinishOrder finishOrder;
 
         public CaptureCamDriver(OverlayData overlayData)
+            : this(overlayData, null)
+        {
+        }
+
+        internal CaptureCamDriver(OverlayData overlayData, FinishOrder finishOrder)
         {
             this.overlayData = overlayData;
+            this.finishOrder = finishOrder;
         }
 
         OverlayData.Driver lastCamDriver = null;
@@ -75,7 +83,7 @@ namespace iRacingReplayDirector.Phases.Capturing
             };
         }
 
-        static OverlayData.Driver GetCurrentDriverDetails(DataSample data)
+        private OverlayData.Driver GetCurrentDriverDetails(DataSample data)
         {
             if (data.Telemetry.CamCar == null)
                 return null;
@@ -97,11 +105,11 @@ namespace iRacingReplayDirector.Phases.Capturing
             return driver;
         }
 
-        private static int? GetPositionFor(DataSample data, Car car)
+        private int? GetPositionFor(DataSample data, Car car)
         {
             if (data.Telemetry.LeaderHasFinished)
             {
-                var result = car.ResultPosition;
+                var result = finishOrder == null ? car.ResultPosition : finishOrder.ResultFor(car);
                 if (result != null && result.Position > 0)
                     return (int)result.Position;
             }

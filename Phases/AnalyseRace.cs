@@ -163,7 +163,7 @@ namespace iRacingReplayDirector.Phases
                 }
 
                 TraceInfo.WriteLine("Read {0} finish-line crossings from the replay.", crossings.Count);
-                return new FinishOrder(crossings);
+                return new FinishOrder(crossings, race.ResultsOfficial == 1 ? race : null);
             }
             finally
             {
