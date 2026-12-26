@@ -71,7 +71,7 @@ namespace iRacingReplayDirector.Phases
                 overtakes == null ? null : overlayData, raceFinishOrder);
             var sessionDataCapture = new SessionDataCapture(overlayData);
             var captureLeaderBoardEveryHalfSecond = new SampleFilter(TimeSpan.FromSeconds(0.5),
-                new CaptureLeaderBoard(overlayData, commentaryMessages, removalEdits).Process);
+                new CaptureLeaderBoard(overlayData, commentaryMessages, removalEdits, raceFinishOrder).Process);
             var captureCamDriverEveryQuaterSecond = new SampleFilter(TimeSpan.FromSeconds(0.25),
                  new CaptureCamDriver(overlayData, raceFinishOrder).Process);
 
@@ -170,7 +170,8 @@ namespace iRacingReplayDirector.Phases
                 return true;
 
             return telemetry.LeaderHasFinished && telemetry.RaceCars.All(car =>
-                raceFinishOrder.HasFinished(car) || (car.HasRetired && raceFinishOrder.ForCar(car.CarIdx) == null));
+                raceFinishOrder.HasFinished(car, telemetry.ReplayFrameNum) ||
+                (car.HasRetired && raceFinishOrder.ForCar(car.CarIdx) == null));
         }
 
         static void AltTabBackToApp()

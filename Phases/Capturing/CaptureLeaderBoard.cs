@@ -16,6 +16,7 @@
 // You should have received a copy of the GNU General Public License333
 // along with iRacingReplayDirector.  If not, see <http://www.gnu.org/licenses/>.
 
+using iRacingReplayDirector.Phases.Analysis;
 using iRacingReplayDirector.Phases.Capturing.LeaderBoard;
 using iRacingSDK;
 using System;
@@ -34,10 +35,16 @@ namespace iRacingReplayDirector.Phases.Capturing
         double raceStartTimeOffset = 0;
 
         public CaptureLeaderBoard(OverlayData overlayData, CommentaryMessages commentaryMessages, RemovalEdits removalEdits)
+            : this(overlayData, commentaryMessages, removalEdits, null)
+        {
+        }
+
+        internal CaptureLeaderBoard(OverlayData overlayData, CommentaryMessages commentaryMessages, RemovalEdits removalEdits,
+            FinishOrder finishOrder)
         {
             this.overlayData = overlayData;
             this.captureLeaderBoardFirstLap = new CaptureLeaderBoardFirstLap(this, overlayData);
-            this.captureLeaderBoardLastLap = new CaptureLeaderBoardLastLap(this, overlayData, commentaryMessages);
+            this.captureLeaderBoardLastLap = new CaptureLeaderBoardLastLap(this, overlayData, commentaryMessages, finishOrder);
             this.captureLeaderBoardMiddleLaps = new CaptureLeaderBoardMiddleLaps(this, overlayData, removalEdits, commentaryMessages);
         }
 

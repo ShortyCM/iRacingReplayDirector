@@ -1,4 +1,4 @@
-﻿// This file is part of iRacingReplayDirector.
+// This file is part of iRacingReplayDirector.
 //
 // Copyright 2014 Dean Netherton
 // https://github.com/vipoo/iRacingReplayDirector.net
@@ -16,11 +16,13 @@
 // You should have received a copy of the GNU General Public License333
 // along with iRacingReplayDirector.  If not, see <http://www.gnu.org/licenses/>.
 
+using iRacingReplayDirector.Phases.Analysis;
 using iRacingReplayDirector.Support;
 using iRacingSDK;
 using iRacingSDK.Support;
 using System;
 using System.Linq;
+using Result = iRacingSDK.SessionData._SessionInfo._Sessions._ResultsPositions;
 
 namespace iRacingReplayDirector.Phases.Capturing.LeaderBoard
 {
@@ -29,14 +31,22 @@ namespace iRacingReplayDirector.Phases.Capturing.LeaderBoard
         readonly OverlayData overlayData;
         readonly CaptureLeaderBoard captureLeaderBoard;
         readonly CommentaryMessages commentaryMessages;
+        readonly FinishOrder finishOrder;
 
         bool[] haveNotedCheckerdFlag = new bool[64];
 
         public CaptureLeaderBoardLastLap(CaptureLeaderBoard captureLeaderBoard, OverlayData overlayData, CommentaryMessages commentaryMessages)
+            : this(captureLeaderBoard, overlayData, commentaryMessages, null)
+        {
+        }
+
+        internal CaptureLeaderBoardLastLap(CaptureLeaderBoard captureLeaderBoard, OverlayData overlayData, CommentaryMessages commentaryMessages,
+            FinishOrder finishOrder)
         {
             this.captureLeaderBoard = captureLeaderBoard;
             this.overlayData = overlayData;
             this.commentaryMessages = commentaryMessages;
+            this.finishOrder = finishOrder;
         }
 
         public void Process(DataSample data, TimeSpan relativeTime, ref OverlayData.LeaderBoard leaderBoard)
@@ -45,11 +55,11 @@ namespace iRacingReplayDirector.Phases.Capturing.LeaderBoard
 
             foreach (var car in data.Telemetry.RaceCars)
             {
-                if (!car.HasSeenCheckeredFlag || haveNotedCheckerdFlag[car.CarIdx])
+                if (haveNotedCheckerdFlag[car.CarIdx] || !HasFinished(car, data.Telemetry.ReplayFrameNum))
                     continue;
 
-                var result = car.ResultPosition;
-                if (result == null || result.Position <= 0)
+                var result = ResultFor(car);
+                if (result == null || result.Position <= 0 || result.ReasonOutId != 0)
                     continue;
 
                 var position = (int)result.Position;
@@ -66,9 +76,10 @@ namespace iRacingReplayDirector.Phases.Capturing.LeaderBoard
             if (overlayData.TimeForOutroOverlay.HasValue || position <= 0)
                 return;
 
+            var telemetry = data.Telemetry;
             // ClassPosition is zero-based. Overall position breaks ties if class positions are missing.
-            var requiredFinishers = data.Telemetry.RaceCars
-                .Select(car => new { Car = car, Result = car.ResultPosition })
+            var requiredFinishers = telemetry.RaceCars
+                .Select(car => new { Car = car, Result = ResultFor(car) })
                 .Where(entry => entry.Result != null && entry.Result.Position > 0 &&
                     entry.Result.ClassPosition >= 0 && entry.Result.ClassPosition < position)
                 .GroupBy(entry => entry.Car.Details.Driver.CarClassID)
@@ -78,11 +89,22 @@ namespace iRacingReplayDirector.Phases.Capturing.LeaderBoard
                 .Select(entry => entry.Car)
                 .ToArray();
 
-            if (requiredFinishers.Length == 0 || requiredFinishers.Any(car => !car.HasSeenCheckeredFlag))
+            if (requiredFinishers.Length == 0 ||
+                requiredFinishers.Any(car => !HasFinished(car, telemetry.ReplayFrameNum)))
                 return;
 
             overlayData.TimeForOutroOverlay = relativeTime.TotalSeconds;
-            TraceInfo.WriteLine("{0} Mark show results flash card.", data.Telemetry.SessionTimeSpan);
+            TraceInfo.WriteLine("{0} Mark show results flash card.", telemetry.SessionTimeSpan);
+        }
+
+        private Result ResultFor(Car car)
+        {
+            return finishOrder == null ? car.ResultPosition : finishOrder.ResultFor(car);
+        }
+
+        private bool HasFinished(Car car, int replayFrame)
+        {
+            return finishOrder == null ? car.HasSeenCheckeredFlag : finishOrder.HasFinished(car, replayFrame);
         }
 
         void AnnounceFinish(DataSample data, TimeSpan relativeTime, Car car, int position, ref OverlayData.LeaderBoard leaderBoard)

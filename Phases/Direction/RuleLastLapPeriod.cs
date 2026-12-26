@@ -88,7 +88,7 @@ namespace iRacingReplayDirector.Phases.Direction
             if (current != null)
             {
                 var recorded = finishOrder.ForCar(current.CarIdx);
-                if (!crossedAt.HasValue && (finishOrder.HasFinished(current) || (recorded != null && frame >= recorded.ReplayFrame)))
+                if (!crossedAt.HasValue && finishOrder.HasFinished(current, frame))
                     crossedAt = frame;
 
                 if (!crossedAt.HasValue && (recorded != null || !current.HasRetired))
@@ -118,7 +118,7 @@ namespace iRacingReplayDirector.Phases.Direction
         Car FindUnscheduledFinisher(Telemetry telemetry)
         {
             var candidates = telemetry.RaceCars.Where(car => car.CarIdx != lastFinisherCarIdx && car.HasData &&
-                !finishOrder.HasFinished(car) && !car.HasRetired && finishOrder.ForCar(car.CarIdx) == null);
+                !finishOrder.HasFinished(car, telemetry.ReplayFrameNum) && !car.HasRetired && finishOrder.ForCar(car.CarIdx) == null);
             if (!telemetry.LeaderHasFinished)
                 return candidates.OrderBy(car => car.Position).FirstOrDefault();
 

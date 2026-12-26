@@ -1,4 +1,4 @@
-﻿// This file is part of iRacingReplayDirector.
+// This file is part of iRacingReplayDirector.
 //
 // Copyright 2014 Dean Netherton
 // https://github.com/vipoo/iRacingReplayDirector.net
@@ -150,13 +150,12 @@ namespace iRacingReplayDirector.Phases
                     {
                         var carIdx = (int)result.CarIdx;
                         if (!remaining.Contains(carIdx) || (!FinishOrder.HasCheckeredFlag(flags, carIdx) &&
-                            (race.ResultsOfficial != 1 || !FinishOrder.HasFinalTiming(telemetry, result))))
+                            (!atFinish || race.ResultsOfficial != 1 || !FinishOrder.HasFinalTiming(telemetry, result))))
                             continue;
 
                         remaining.Remove(carIdx);
-                        if (atFinish)
-                            crossings.Add(new FinishCrossing { CarIdx = carIdx, ReplayFrame = telemetry.ReplayFrameNum,
-                                IsClassPodium = podium.Contains(carIdx) });
+                        crossings.Add(new FinishCrossing { CarIdx = carIdx, ReplayFrame = telemetry.ReplayFrameNum,
+                            IsClassPodium = podium.Contains(carIdx) });
                     }
                     if (remaining.Count == 0 || telemetry.SessionState == SessionState.CoolDown)
                         break;

@@ -105,9 +105,13 @@ namespace iRacingReplayDirector.Phases.Analysis
                 Math.Abs(times[carIdx] - officialTime) <= 0.001;
         }
 
-        internal bool HasFinished(Car car)
+        internal bool HasFinished(Car car, int replayFrame)
         {
-            return car.HasSeenCheckeredFlag || checkedCars.Contains(car.CarIdx);
+            if (checkedCars.Contains(car.CarIdx))
+                return true;
+
+            var crossing = ForCar(car.CarIdx);
+            return crossing == null ? car.HasSeenCheckeredFlag : replayFrame >= crossing.ReplayFrame;
         }
 
         internal FinishCrossing Next(int frame, Telemetry telemetry)
@@ -116,7 +120,7 @@ namespace iRacingReplayDirector.Phases.Analysis
             FinishCrossing first = null;
             foreach (var crossing in crossings)
             {
-                if (crossing.ReplayFrame <= frame || crossing.CarIdx >= driverCount || HasFinished(telemetry.Cars[crossing.CarIdx]))
+                if (crossing.ReplayFrame <= frame || crossing.CarIdx >= driverCount || HasFinished(telemetry.Cars[crossing.CarIdx], frame))
                     continue;
 
                 if (crossing.IsClassPodium)
