@@ -41,6 +41,7 @@ namespace iRacingReplayDirector.Phases.Transcoding
             internal CapturedVideoFile File;
             internal VideoAttributes.VideoDetails Media;
             internal double RaceTime;
+            internal double Duration;
         }
 
         private sealed class Segment
@@ -84,10 +85,16 @@ namespace iRacingReplayDirector.Phases.Transcoding
             {
                 if (isAborted != null && isAborted())
                     throw new OperationCanceledException();
+                // Ignore post-roll in both exports, even if the recorder split it into another file.
+                if (!file.isIntroVideo && data.RaceVideoEnd.HasValue && raceTime >= data.RaceVideoEnd.Value)
+                    break;
+                var media = VideoAttributes.TestFor(file.FileName);
                 var recording = new Recording
                 {
                     File = file,
-                    Media = VideoAttributes.TestFor(file.FileName),
+                    Media = media,
+                    Duration = !file.isIntroVideo && data.RaceVideoEnd.HasValue
+                        ? Math.Min(media.Duration, data.RaceVideoEnd.Value - raceTime) : media.Duration,
                     RaceTime = file.isIntroVideo ? 0 : raceTime
                 };
                 recordings.Add(recording);
@@ -138,7 +145,7 @@ namespace iRacingReplayDirector.Phases.Transcoding
                 {
                     Recording = recording,
                     Frames = new FrameRange((long)Math.Round(recording.RaceTime * frameRate),
-                        (long)Math.Round((recording.RaceTime + recording.Media.Duration) * frameRate))
+                        (long)Math.Round((recording.RaceTime + recording.Duration) * frameRate))
                 }).ToArray();
 
             var available = sources.Select(source => source.Frames).Where(range => range.Length > 0).ToArray();
@@ -245,7 +252,7 @@ namespace iRacingReplayDirector.Phases.Transcoding
         private static Segment FullSegment(Recording recording, double frameRate, double qualifyingDuration)
         {
             var intro = recording.File.isIntroVideo;
-            var duration = intro && qualifyingDuration > 0 ? qualifyingDuration : recording.Media.Duration;
+            var duration = intro && qualifyingDuration > 0 ? qualifyingDuration : recording.Duration;
             return MakeSegment(recording, 0, duration, frameRate, intro, intro);
         }
 
