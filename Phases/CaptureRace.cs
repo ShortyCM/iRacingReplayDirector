@@ -1,4 +1,4 @@
-﻿// This file is part of iRacingReplayDirector.
+// This file is part of iRacingReplayDirector.
 //
 // Copyright 2014 Dean Netherton
 // https://github.com/vipoo/iRacingReplayDirector.net
@@ -17,9 +17,11 @@
 // along with iRacingReplayDirector.  If not, see <http://www.gnu.org/licenses/>.
 //
 
+using iRacingDirector.Plugin;
 using iRacingReplayDirector.Phases.Analysis;
 using iRacingReplayDirector.Phases.Capturing;
 using iRacingReplayDirector.Phases.Direction;
+using iRacingReplayDirector.Phases.Transcoding;
 using iRacingReplayDirector.Support;
 using iRacingSDK;
 using iRacingSDK.Support;
@@ -94,7 +96,6 @@ namespace iRacingReplayDirector.Phases
                 .WithCorrectedDistances()
                 .WithFastestLaps()
                 .WithFinishingStatus()
-                .TakeUntil(3.Seconds()).Of(d => RaceCoverageComplete(d.Telemetry, raceFinishOrder))
                 .TakeUntil(3.Seconds()).AfterReplayPaused();
 
             if (shortTestOnly)
@@ -108,9 +109,19 @@ namespace iRacingReplayDirector.Phases
 
             overlayData.CapturedVersion = Assembly.GetExecutingAssembly().GetName().Version.ToString();
 
+            TimeSpan? raceCompleteSince = null;
+            const double postRollSeconds = 3;
             foreach (var data in samples)
             {
                 var relativeTime = captureClock.Elapsed;
+                var sessionTime = data.Telemetry.SessionTimeSpan;
+                if (!RaceCoverageComplete(data.Telemetry, raceFinishOrder))
+                {
+                    raceCompleteSince = null;
+                    overlayData.RaceVideoEnd = null;
+                }
+                else if (!raceCompleteSince.HasValue)
+                    raceCompleteSince = sessionTime;
 
                 TraceDebug.WriteLine("Recording at time: {0}", relativeTime);
 
@@ -123,6 +134,25 @@ namespace iRacingReplayDirector.Phases
                 fastestLaps.Process(data, relativeTime);
                 removalEdits.Process(data, relativeTime);
                 captureCamDriverEvery4Seconds.Process(data, relativeTime);
+
+                // Finish coverage uses replay time. Results and the fade use recorded video time.
+                if (!raceCompleteSince.HasValue || sessionTime - raceCompleteSince.Value < 3.Seconds())
+                    continue;
+
+                if (!overlayData.RaceVideoEnd.HasValue)
+                {
+                    var end = relativeTime.TotalSeconds;
+                    if (overlayData.TimeForOutroOverlay.HasValue)
+                    {
+                        sessionDataCapture.UseFinalRace(raceFinishOrder.FinalRace);
+                        var results = new EventData(overlayData.SessionData).FinalClassification;
+                        var duration = FlashCardPagingCalculator.GetFinalResultsDuration(results.Length);
+                        end = Math.Max(end, overlayData.TimeForOutroOverlay.Value + duration.TotalSeconds + Transcoder.FadeSeconds);
+                    }
+                    overlayData.RaceVideoEnd = end;
+                }
+                if (relativeTime.TotalSeconds >= overlayData.RaceVideoEnd.Value + postRollSeconds)
+                    break;
             }
 
             var files = videoCapture.Deactivate();

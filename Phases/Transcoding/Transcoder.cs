@@ -34,6 +34,8 @@ namespace iRacingReplayDirector.Phases.Transcoding
 {
     internal static class Transcoder
     {
+        internal const double FadeSeconds = 1;
+
         private sealed class Recording
         {
             internal CapturedVideoFile File;
@@ -365,7 +367,7 @@ namespace iRacingReplayDirector.Phases.Transcoding
 
         private static string Fades(Segment segment, double duration, string filter)
         {
-            var fadeLength = Math.Min(1, duration / 2);
+            var fadeLength = Math.Min(FadeSeconds, duration / 2);
             var length = Ffmpeg.Seconds(fadeLength);
             return (segment.FadeIn ? "," + filter + "=t=in:st=0:d=" + length : "")
                 + (segment.FadeOut ? "," + filter + "=t=out:st=" + Ffmpeg.Seconds(duration - fadeLength) + ":d=" + length : "");
@@ -379,7 +381,7 @@ namespace iRacingReplayDirector.Phases.Transcoding
                 var start = offset / frameRate;
                 offset += segment.TotalFrames;
                 var end = offset / frameRate;
-                var length = Math.Min(1, (end - start) / 2);
+                var length = Math.Min(FadeSeconds, (end - start) / 2);
 
                 if (segment.FadeIn)
                     yield return EnabledFade("in", start, length);

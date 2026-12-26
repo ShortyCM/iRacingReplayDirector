@@ -165,6 +165,7 @@ namespace iRacingReplayDirector.Phases.Capturing
         public List<RaceEvent> RaceEvents = new List<RaceEvent>();
         public List<Overtake> Overtakes = new List<Overtake>();
         public double? TimeForOutroOverlay = null;
+        public double? RaceVideoEnd;
         public List<CapturedVideoFile> VideoFiles;
         public string CapturedVersion = null;
 
