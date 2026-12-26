@@ -30,10 +30,11 @@ namespace iRacingDirector.Plugin.F1Style
             var rows = qualifying && multiclass
                 ? GroupQualifyingResults(results)
                 : results.Select(result => (Result: result, Position: (int)result.Position, Leader: results[0]));
+            var showClassPosition = !qualifying && multiclass;
             const int classPositionLeft = 331;
             const int classPositionWidth = 58;
             var firstDriverRow = qualifying ? 212 : 233;
-            var carNumberLeft = qualifying ? 335 : 393;
+            var carNumberLeft = showClassPosition ? 393 : 335;
             var driverNameLeft = carNumberLeft + 59;
 
             var pageSize = FlashCardPagingCalculator.ResultsDriversPerPage;
@@ -53,8 +54,9 @@ namespace iRacingDirector.Plugin.F1Style
                 {
                     Block(Black, new RectangleF(278, 210, 724, 19));
                     Text("Pos", Small, Color.White, new RectangleF(278, 210, 35, 19), CentreText);
-                    Text("Class Pos", Small, Color.White,
-                        new RectangleF(classPositionLeft, 210, classPositionWidth, 19), CentreText);
+                    if (showClassPosition)
+                        Text("Class Pos", Small, Color.White,
+                            new RectangleF(classPositionLeft, 210, classPositionWidth, 19), CentreText);
                 }
 
                 var entries = rows.Skip(page * pageSize).Take(pageSize).ToArray();
@@ -65,9 +67,9 @@ namespace iRacingDirector.Plugin.F1Style
                     var driver = DriverAt(result.CarIdx);
                     var row = new RectangleF(278, firstDriverRow + 32 * i, 724, 27);
                     DriverRow(row, entry.Position, Accent(driver, entry.Position), i % 2 == 0 ? Dark : Grey);
-                    if (!qualifying)
+                    if (showClassPosition)
                     {
-                        var classPosition = multiclass ? result.ClassPosition + 1 : result.Position;
+                        var classPosition = result.ClassPosition + 1;
                         Text(classPosition > 0 ? classPosition.ToString(CultureInfo.InvariantCulture) : "–",
                             Regular, Color.White, new RectangleF(classPositionLeft, row.Y, classPositionWidth, row.Height), CentreText);
                     }
