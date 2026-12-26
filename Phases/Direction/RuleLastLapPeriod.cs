@@ -1,4 +1,4 @@
-﻿// This file is part of iRacingReplayDirector.
+// This file is part of iRacingReplayDirector.
 //
 // Copyright 2014 Dean Netherton
 // https://github.com/vipoo/iRacingReplayDirector.net
@@ -100,9 +100,10 @@ namespace iRacingReplayDirector.Phases.Direction
                 }
             }
 
-            var scheduled = finishOrder.Next(frame, telemetry);
-            if (crossedAt.HasValue && frame < crossedAt.Value + FinishHoldFrames &&
-                (scheduled == null || scheduled.ReplayFrame > crossedAt.Value + FinishHoldFrames))
+            var holdUntil = crossedAt + FinishHoldFrames;
+            var holding = holdUntil.HasValue && frame < holdUntil.Value;
+            var scheduled = finishOrder.Next(frame, telemetry, holding ? holdUntil : null);
+            if (holding && scheduled == null)
                 return;
 
             var next = scheduled == null ? FindUnscheduledFinisher(telemetry) : telemetry.Cars[scheduled.CarIdx];

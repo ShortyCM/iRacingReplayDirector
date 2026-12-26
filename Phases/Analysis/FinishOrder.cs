@@ -114,16 +114,19 @@ namespace iRacingReplayDirector.Phases.Analysis
             return crossing == null ? car.HasSeenCheckeredFlag : replayFrame >= crossing.ReplayFrame;
         }
 
-        internal FinishCrossing Next(int frame, Telemetry telemetry)
+        internal FinishCrossing Next(int frame, Telemetry telemetry, int? holdUntilFrame = null)
         {
             var driverCount = telemetry.SessionData.DriverInfo.CompetingDrivers.Length;
             FinishCrossing first = null;
             foreach (var crossing in crossings)
             {
+                if (holdUntilFrame.HasValue && crossing.ReplayFrame > holdUntilFrame.Value)
+                    break;
+
                 if (crossing.ReplayFrame <= frame || crossing.CarIdx >= driverCount || HasFinished(telemetry.Cars[crossing.CarIdx], frame))
                     continue;
 
-                if (crossing.IsClassPodium)
+                if (holdUntilFrame.HasValue || crossing.IsClassPodium)
                     return crossing;
                 if (first == null)
                     first = crossing;
