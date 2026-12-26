@@ -39,7 +39,15 @@ namespace iRacingDirector.Plugin.F1Style
             Color.FromArgb(62, 216, 204), Color.FromArgb(217, 30, 35), Color.FromArgb(51, 58, 202),
             Color.FromArgb(255, 87, 45), Color.FromArgb(250, 210, 19)
         };
-        private static readonly Color[] JrtClassColours =
+        // Class IDs in marker palette order, independent of leaderboard order.
+        // The SDK does not expose the built-in track map's marker colours.
+        private static readonly Dictionary<long, long[]> TrackMapClasses = new Dictionary<long, long[]>
+        {
+            { 285, new long[] { 83, 84 } },               // GTO, GTP
+            { 539, new long[] { 4029, 2523, 4011 } },    // GTP, LMP2, GT3
+            { 112, new long[] { 4108, 4012, 4015, 74 } } // M2, GR86, Clio, MX-5
+        };
+        private static readonly Color[] TrackMapPalette =
         {
             Color.FromArgb(0xFF, 0xCD, 0x00), Color.FromArgb(0x01, 0x59, 0xD0),
             Color.FromArgb(0xB6, 0x1F, 0x19), Color.FromArgb(0x33, 0xD7, 0xD7),
@@ -105,11 +113,11 @@ namespace iRacingDirector.Plugin.F1Style
                     overrides[id] = parts[1].Trim();
             }
 
+            var markerColours = GetTrackMapColours(seriesId, classOrder);
             styles = new Dictionary<long, ClassStyle>();
             for (var classIndex = 0; classIndex < orderedClasses.Length; classIndex++)
             {
                 var group = orderedClasses[classIndex];
-                var colour = group.Select(d => d.CarClassColor).FirstOrDefault(value => !string.IsNullOrWhiteSpace(value));
                 var name = seriesClasses.FirstOrDefault(entry => entry.Id == group.Key).Label
                     ?? group.Select(d => d.CarClassShortName).FirstOrDefault(value => !string.IsNullOrWhiteSpace(value));
                 // These car-model labels come from the supplied Kamel GT iRTVO setup.
@@ -123,32 +131,28 @@ namespace iRacingDirector.Plugin.F1Style
                 {
                     Label = overrides.TryGetValue(group.Key, out label) ? label :
                         name ?? group.Key.ToString(CultureInfo.InvariantCulture),
-                    Colour = TrackMapColour(colour, classIndex)
+                    Colour = markerColours[group.Key]
                 };
             }
             ResetClassRecords();
         }
 
-        private static Color TrackMapColour(string value, int classIndex)
+        private static Dictionary<long, Color> GetTrackMapColours(long seriesId, long[] classIds)
         {
-            int rgb;
-            if (value != null && value.StartsWith("0x", StringComparison.OrdinalIgnoreCase) &&
-                int.TryParse(value.Substring(2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out rgb) && rgb != 0)
-            {
-                // JRT pairs each SDK CarClassColor with a map colour independently of class order.
-                switch (rgb)
-                {
-                    case 0xFFDA59: return JrtClassColours[0];
-                    case 0x33CEFF: return JrtClassColours[1];
-                    case 0xFF5888: return JrtClassColours[2];
-                    case 0xAE6BFF: return JrtClassColours[3];
-                    case 0x53FF77: return JrtClassColours[4];
-                    default: return Color.FromArgb(255, (rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255);
-                }
-            }
+            var colours = new Dictionary<long, Color>();
+            long[] knownClasses;
+            if (TrackMapClasses.TryGetValue(seriesId, out knownClasses))
+                for (var i = 0; i < knownClasses.Length; i++)
+                    if (classIds.Contains(knownClasses[i]))
+                        colours[knownClasses[i]] = TrackMapPalette[i];
 
-            return classIndex < JrtClassColours.Length ? JrtClassColours[classIndex] :
-                Accents[classIndex % Accents.Length];
+            // Unmapped classes take unused colours in display order.
+            var available = new Queue<Color>(TrackMapPalette.Except(colours.Values));
+            foreach (var id in classIds)
+                if (!colours.ContainsKey(id))
+                    colours[id] = available.Count > 0 ? available.Dequeue() : Accents[colours.Count % Accents.Length];
+
+            return colours;
         }
 
         private SessionDriver DriverAt(long carIdx)
