@@ -59,10 +59,13 @@ namespace iRacingDirector.Plugin.F1Style
         private Bitmap seriesLogo;
         private bool multiclass;
 
+        private enum ClassMarker { None, Circle, Diamond, Square }
+
         private sealed class ClassStyle
         {
             public string Label;
             public Color Colour;
+            public ClassMarker Marker;
         }
 
         private void ReadSession()
@@ -120,7 +123,32 @@ namespace iRacingDirector.Plugin.F1Style
                     Colour = TrackMapColour(colour, classIndex)
                 };
             }
+            AssignSharedColourMarkers(seriesId);
             ResetClassRecords();
+        }
+
+        private void AssignSharedColourMarkers(long seriesId)
+        {
+            // Assign once per session so paging and camera changes cannot move the markers.
+            foreach (var group in styles.GroupBy(pair => pair.Value.Colour.ToArgb()).Where(g => g.Count() > 1))
+            {
+                var available = new List<ClassMarker> { ClassMarker.Circle, ClassMarker.Diamond, ClassMarker.Square };
+                if (seriesId == 634) // Track Day uses two yellow markers.
+                {
+                    foreach (var pair in group)
+                    {
+                        if (pair.Key == 3189) pair.Value.Marker = ClassMarker.Circle;  // Touring Car
+                        if (pair.Key == 4107) pair.Value.Marker = ClassMarker.Diamond; // Formula Vee
+                        available.Remove(pair.Value.Marker);
+                    }
+                }
+
+                // The SDK has no marker field. Use a stable order for other shared colours.
+                var index = 0;
+                foreach (var pair in group.OrderBy(p => p.Key))
+                    if (pair.Value.Marker == ClassMarker.None)
+                        pair.Value.Marker = available[index++ % available.Count];
+            }
         }
 
         private static Color TrackMapColour(string value, int classIndex)
@@ -290,13 +318,46 @@ namespace iRacingDirector.Plugin.F1Style
                     new PointF(edge - slope + 5, area.Bottom), new PointF(edge - slope, area.Bottom) });
         }
 
-        private void DriverRow(RectangleF area, int position, Color colour, Color background, int stripeWidth = 47)
+        private void DriverRow(RectangleF area, int position, Color colour, Color background, int stripeWidth = 47,
+            SessionDriver markerDriver = null)
         {
             Block(background, area);
             Stripe(area, colour, stripeWidth);
             var positionArea = new RectangleF(area.X, area.Y, stripeWidth - 12, area.Height);
             Text(position > 0 ? position.ToString(CultureInfo.InvariantCulture) : "–", Bold, Color.White,
                 positionArea, CentreText);
+
+            ClassStyle style;
+            if (markerDriver != null && styles.TryGetValue(markerDriver.CarClassID, out style)
+                && style.Marker != ClassMarker.None)
+                DrawClassMarker(area.Left + stripeWidth - 11.7f, area.Top + 6.4f, colour, style.Marker);
+        }
+
+        private void DrawClassMarker(float x, float y, Color colour, ClassMarker marker)
+        {
+            using (var fill = new SolidBrush(colour))
+            using (var outline = new Pen(Color.FromArgb(165, 22, 22, 22), 0.7f))
+            {
+                if (marker == ClassMarker.Diamond)
+                {
+                    const float radius = 5.1f;
+                    var points = new[] { new PointF(x, y - radius), new PointF(x + radius, y),
+                        new PointF(x, y + radius), new PointF(x - radius, y) };
+                    Graphics.FillPolygon(fill, points);
+                    Graphics.DrawPolygon(outline, points);
+                }
+                else if (marker == ClassMarker.Circle)
+                {
+                    var bounds = new RectangleF(x - 4.25f, y - 4.25f, 8.5f, 8.5f);
+                    Graphics.FillEllipse(fill, bounds);
+                    Graphics.DrawEllipse(outline, bounds);
+                }
+                else
+                {
+                    Graphics.FillRectangle(fill, x - 4, y - 4, 8, 8);
+                    Graphics.DrawRectangle(outline, x - 4, y - 4, 8, 8);
+                }
+            }
         }
 
         private static int LatestAt<T>(IList<T> items, double seconds, Func<T, double> startTime)
