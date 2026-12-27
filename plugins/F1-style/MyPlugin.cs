@@ -39,20 +39,6 @@ namespace iRacingDirector.Plugin.F1Style
             Color.FromArgb(62, 216, 204), Color.FromArgb(217, 30, 35), Color.FromArgb(51, 58, 202),
             Color.FromArgb(255, 87, 45), Color.FromArgb(250, 210, 19)
         };
-        // Class IDs in marker palette order, independent of leaderboard order.
-        // The SDK does not expose the built-in track map's marker colours.
-        private static readonly Dictionary<long, long[]> TrackMapClasses = new Dictionary<long, long[]>
-        {
-            { 285, new long[] { 83, 84 } },               // GTO, GTP
-            { 539, new long[] { 4029, 2523, 4011 } },    // GTP, LMP2, GT3
-            { 112, new long[] { 4108, 4012, 4015, 74 } } // M2, GR86, Clio, MX-5
-        };
-        private static readonly Color[] TrackMapPalette =
-        {
-            Color.FromArgb(0xFF, 0xCD, 0x00), Color.FromArgb(0x01, 0x59, 0xD0),
-            Color.FromArgb(0xB6, 0x1F, 0x19), Color.FromArgb(0x33, 0xD7, 0xD7),
-            Color.FromArgb(0xFF, 0x82, 0xBF)
-        };
         private static readonly Font Small = new Font("Arial", 11, FontStyle.Regular, GraphicsUnit.Pixel);
         private static readonly Font Regular = new Font("Arial", 15, FontStyle.Regular, GraphicsUnit.Pixel);
         private static readonly Font Bold = new Font("Arial", 15, FontStyle.Bold, GraphicsUnit.Pixel);
@@ -113,11 +99,11 @@ namespace iRacingDirector.Plugin.F1Style
                     overrides[id] = parts[1].Trim();
             }
 
-            var markerColours = GetTrackMapColours(seriesId, classOrder);
             styles = new Dictionary<long, ClassStyle>();
             for (var classIndex = 0; classIndex < orderedClasses.Length; classIndex++)
             {
                 var group = orderedClasses[classIndex];
+                var colour = group.Select(d => d.CarClassColor).FirstOrDefault(value => !string.IsNullOrWhiteSpace(value));
                 var name = seriesClasses.FirstOrDefault(entry => entry.Id == group.Key).Label
                     ?? group.Select(d => d.CarClassShortName).FirstOrDefault(value => !string.IsNullOrWhiteSpace(value));
                 // These car-model labels come from the supplied Kamel GT iRTVO setup.
@@ -131,28 +117,32 @@ namespace iRacingDirector.Plugin.F1Style
                 {
                     Label = overrides.TryGetValue(group.Key, out label) ? label :
                         name ?? group.Key.ToString(CultureInfo.InvariantCulture),
-                    Colour = markerColours[group.Key]
+                    Colour = TrackMapColour(colour, classIndex)
                 };
             }
             ResetClassRecords();
         }
 
-        private static Dictionary<long, Color> GetTrackMapColours(long seriesId, long[] classIds)
+        private static Color TrackMapColour(string value, int classIndex)
         {
-            var colours = new Dictionary<long, Color>();
-            long[] knownClasses;
-            if (TrackMapClasses.TryGetValue(seriesId, out knownClasses))
-                for (var i = 0; i < knownClasses.Length; i++)
-                    if (classIds.Contains(knownClasses[i]))
-                        colours[knownClasses[i]] = TrackMapPalette[i];
+            int rgb;
+            if (value == null || !value.StartsWith("0x", StringComparison.OrdinalIgnoreCase) ||
+                !int.TryParse(value.Substring(2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out rgb) ||
+                rgb <= 0 || rgb > 0xFFFFFF)
+                return Accents[classIndex % Accents.Length];
 
-            // Unmapped classes take unused colours in display order.
-            var available = new Queue<Color>(TrackMapPalette.Except(colours.Values));
-            foreach (var id in classIds)
-                if (!colours.ContainsKey(id))
-                    colours[id] = available.Count > 0 ? available.Dequeue() : Accents[colours.Count % Accents.Length];
-
-            return colours;
+            // Marker fills sampled from IMSA Vintage, Production Car Challenge and Track Day.
+            switch (rgb)
+            {
+                case 0xFFDA59: return Color.FromArgb(0xFF, 0xCC, 0x00);
+                case 0x33CEFF: return Color.FromArgb(0x01, 0x59, 0xCF);
+                case 0xFF5888: return Color.FromArgb(0xB5, 0x1F, 0x19);
+                case 0xAE6BFF: return Color.FromArgb(0x33, 0xD6, 0xD6);
+                case 0x53FF77: return Color.FromArgb(0xFF, 0x81, 0xBE);
+                case 0xD35400: return Color.FromArgb(0x7C, 0x00, 0xFF);
+                case 0x009999: return Color.FromArgb(0x5C, 0xD6, 0x33);
+                default: return Color.FromArgb(rgb >> 16, (rgb >> 8) & 255, rgb & 255);
+            }
         }
 
         private SessionDriver DriverAt(long carIdx)
