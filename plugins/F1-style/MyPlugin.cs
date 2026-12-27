@@ -141,6 +141,7 @@ namespace iRacingDirector.Plugin.F1Style
                 case 0x53FF77: return Color.FromArgb(0xFF, 0x81, 0xBE);
                 case 0xD35400: return Color.FromArgb(0x7C, 0x00, 0xFF);
                 case 0x009999: return Color.FromArgb(0x5C, 0xD6, 0x33);
+                case 0xCCCCCC: return Color.FromArgb(0xFF, 0x85, 0x33);
                 default: return Color.FromArgb(rgb >> 16, (rgb >> 8) & 255, rgb & 255);
             }
         }
